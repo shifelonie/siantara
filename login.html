@@ -1,0 +1,318 @@
+<!----------file: login.html----------->
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk &amp; Daftar | SIANTARA</title>
+
+    <link rel="stylesheet" href="siantara.css">
+    <style>
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            padding: 5px;
+            border-radius: 12px;
+            background: #eef3fa;
+            margin-bottom: 22px;
+        }
+
+        .auth-tab {
+            border: 0;
+            border-radius: 9px;
+            padding: 10px 12px;
+            background: transparent;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .auth-tab.active {
+            background: #ffffff;
+            color: #17366c;
+            box-shadow: 0 3px 10px rgba(23, 54, 108, .08);
+        }
+
+        .login-group select {
+            width: 100%;
+            height: 50px;
+            padding: 0 14px;
+            border: 1px solid #dce5f0;
+            border-radius: 11px;
+            background: #fbfdff;
+            color: #1e293b;
+            font-size: 14px;
+            outline: none;
+            transition: .2s;
+        }
+
+        .login-group select:focus {
+            background: #ffffff;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, .10);
+        }
+
+        .auth-switch {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 12px;
+            color: #718096;
+        }
+
+        .auth-switch button {
+            border: 0;
+            background: transparent;
+            color: #2563eb;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0 2px;
+        }
+
+        .login-message {
+            display: none;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #b91c1c;
+        }
+
+        .login-message.success {
+            color: #15803d;
+        }
+    </style>
+</head>
+
+<body class="login-body">
+
+<main class="login-container">
+
+    <section class="login-card">
+
+        <div class="login-brand">
+            <div class="login-logo">S</div>
+            <div>
+                <h1>SIANTARA</h1>
+                <p>Semester Antara</p>
+            </div>
+        </div>
+
+        <div class="login-divider"></div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Mode autentikasi">
+            <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true" data-mode="login">
+                Masuk
+            </button>
+            <button type="button" class="auth-tab" id="tabRegister" role="tab" aria-selected="false" data-mode="register">
+                Daftar Akun
+            </button>
+        </div>
+
+        <div class="login-heading">
+            <h2 id="authTitle">Selamat Datang!</h2>
+            <p id="authSubtitle">Silakan masuk ke akun SIANTARA Anda.</p>
+        </div>
+
+        <!-- FORM LOGIN -->
+        <form id="loginForm" data-mode="login" novalidate>
+
+            <div class="login-group">
+                <label for="loginNim">Email Kampus / NIM</label>
+                <input
+                        type="text"
+                        id="loginNim"
+                        placeholder="Masukkan email kampus atau NIM"
+                        autocomplete="username"
+                        required
+                >
+            </div>
+
+            <div class="login-group">
+                <label for="loginPassword">Password</label>
+
+                <div class="login-password">
+                    <input
+                            type="password"
+                            id="loginPassword"
+                            placeholder="Masukkan password"
+                            autocomplete="current-password"
+                            required
+                    >
+
+                    <button type="button" class="toggle-pass" data-target="loginPassword">
+                        Lihat
+                    </button>
+                </div>
+            </div>
+
+            <div id="loginError" class="login-message" aria-live="polite"></div>
+
+            <button
+                    type="submit"
+                    id="loginButton"
+                    class="login-button"
+            >
+                Masuk ke SIANTARA
+            </button>
+
+            <div class="auth-switch">
+                Belum punya akun?
+                <button type="button" data-switch="register">Daftar sekarang</button>
+            </div>
+
+        </form>
+
+        <!-- FORM REGISTRASI -->
+        <form id="registerForm" data-mode="register" class="hidden" novalidate>
+
+            <div class="login-group">
+                <label for="regName">Nama Lengkap</label>
+                <input
+                        type="text"
+                        id="regName"
+                        placeholder="Contoh: MUHAMMAD ZAHRAN"
+                        autocomplete="name"
+                        required
+                >
+            </div>
+
+            <div class="login-group">
+                <label for="regNim">NIM / NIP</label>
+                <input
+                        type="text"
+                        id="regNim"
+                        placeholder="Masukkan NIM atau NIP"
+                        autocomplete="username"
+                        required
+                >
+            </div>
+
+            <div class="login-group">
+                <label for="regEmail">Email Kampus</label>
+                <input
+                        type="email"
+                        id="regEmail"
+                        placeholder="nama@kampus.ac.id"
+                        autocomplete="email"
+                        required
+                >
+            </div>
+
+            <div class="login-group">
+                <label for="regRole">Peran</label>
+                <select id="regRole" required>
+                    <option value="mahasiswa">Mahasiswa</option>
+                    <option value="dosen">Dosen</option>
+                </select>
+            </div>
+
+            <div class="login-group">
+                <label for="regPassword">Password</label>
+
+                <div class="login-password">
+                    <input
+                            type="password"
+                            id="regPassword"
+                            placeholder="Minimal 8 karakter"
+                            autocomplete="new-password"
+                            minlength="8"
+                            required
+                    >
+
+                    <button type="button" class="toggle-pass" data-target="regPassword">
+                        Lihat
+                    </button>
+                </div>
+            </div>
+
+            <div class="login-group">
+                <label for="regConfirmPassword">Konfirmasi Password</label>
+
+                <div class="login-password">
+                    <input
+                            type="password"
+                            id="regConfirmPassword"
+                            placeholder="Ulangi password"
+                            autocomplete="new-password"
+                            minlength="8"
+                            required
+                    >
+
+                    <button type="button" class="toggle-pass" data-target="regConfirmPassword">
+                        Lihat
+                    </button>
+                </div>
+            </div>
+
+            <div id="registerMessage" class="login-message" aria-live="polite"></div>
+
+            <button
+                    type="submit"
+                    id="registerButton"
+                    class="login-button"
+            >
+                Daftar Akun SIANTARA
+            </button>
+
+            <div class="auth-switch">
+                Sudah punya akun?
+                <button type="button" data-switch="login">Masuk di sini</button>
+            </div>
+
+        </form>
+
+        <div class="login-information">
+            <span>&#9432;</span>
+            <p>
+                Akses khusus mahasiswa, staff, dan dosen
+                Teknik Informatika.
+            </p>
+        </div>
+
+    </section>
+
+    <footer class="login-footer">
+        SIANTARA &copy; 2026 | Teknik Informatika
+    </footer>
+
+</main>
+
+<script>
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const authTitle = document.getElementById('authTitle');
+    const authSubtitle = document.getElementById('authSubtitle');
+
+    function setAuthMode(mode) {
+        const isRegister = mode === 'register';
+
+        tabLogin.classList.toggle('active', !isRegister);
+        tabRegister.classList.toggle('active', isRegister);
+        tabLogin.setAttribute('aria-selected', String(!isRegister));
+        tabRegister.setAttribute('aria-selected', String(isRegister));
+
+        loginForm.classList.toggle('hidden', isRegister);
+        registerForm.classList.toggle('hidden', !isRegister);
+
+        authTitle.textContent = isRegister ? 'Buat Akun Baru' : 'Selamat Datang!';
+        authSubtitle.textContent = isRegister
+            ? 'Lengkapi data akademik untuk mendaftar di SIANTARA.'
+            : 'Silakan masuk ke akun SIANTARA Anda.';
+    }
+
+    tabLogin.addEventListener('click', () => setAuthMode('login'));
+    tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+    document.querySelectorAll('[data-switch]').forEach((btn) => {
+        btn.addEventListener('click', () => setAuthMode(btn.dataset.switch));
+    });
+</script>
+
+<script type="module" src="login.js"></script>
+
+</body>
+</html>

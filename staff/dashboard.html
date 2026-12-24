@@ -1,0 +1,927 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Staff - SIANTARA</title>
+    <link rel="stylesheet" href="../siantara.css">
+</head>
+
+<body data-required-role="staff">
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-mark">S</div>
+            <div class="brand-copy">
+                <strong>SIANTARA</strong>
+                <small>Sistem Semester Antara</small>
+            </div>
+        </div>
+
+
+        <div class="nav-label">MENU STAFF</div>
+
+        <nav class="nav" id="navigation">
+
+            <!-- DASHBOARD -->
+            <button type="button"
+                    class="active"
+                    data-page="dashboard">
+                <span class="ico">▦</span>
+                <span>Dashboard</span>
+            </button>
+
+            <!-- DATA AKADEMIK -->
+            <div class="nav-label">DATA AKADEMIK</div>
+
+            <button type="button" data-page="students">
+                <span class="ico">▤</span>
+                <span>Data Mahasiswa</span>
+            </button>
+
+            <button type="button" data-page="courses">
+                <span class="ico">▤</span>
+                <span>Mata Kuliah</span>
+            </button>
+
+            <button type="button" data-page="semester">
+                <span class="ico">◷</span>
+                <span>Semester &amp; SKS</span>
+            </button>
+
+            <!-- PENGELOLAAN PENGAJUAN -->
+            <div class="nav-label">PENGELOLAAN PENGAJUAN</div>
+
+            <button type="button" data-page="requests">
+                <span class="ico">▣</span>
+                <span>Semua Pengajuan</span>
+            </button>
+
+            <button type="button" data-page="voting">
+                <span class="ico">☑</span>
+                <span>Voting Kelas</span>
+            </button>
+
+            <button type="button" data-page="approval">
+                <span class="ico">✓</span>
+                <span>Persetujuan</span>
+            </button>
+
+            <!-- JADWAL -->
+            <div class="nav-label">PERKULIAHAN</div>
+
+            <button type="button" data-page="schedules">
+                <span class="ico">◷</span>
+                <span>Jadwal Kelas</span>
+            </button>
+
+        </nav>
+
+        <div class="side-bottom">
+
+            <button type="button" id="logoutButton" class="logout-button">
+                Logout
+            </button>
+
+            <div>
+                <strong>SIANTARA</strong><br>
+                Panel Administrasi Program Studi
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <header class="topbar"></header>
+
+        <!-- =================================
+             DASHBOARD
+        ================================== -->
+        <section class="page active" id="dashboard">
+
+            <h1 class="page-title">Dashboard Staff</h1>
+
+            <p class="sub">
+                Kelola layanan semester antara dan aktivitas akademik mahasiswa.
+            </p>
+
+            <div class="welcome">
+
+                <div>
+                    <h2>
+                        Selamat datang,
+                        <span id="profileName">Staff</span> 👋
+                    </h2>
+
+                    <p>
+                        Pantau pengajuan semester antara, voting pembukaan kelas,
+                        serta proses persetujuan mahasiswa melalui dashboard ini.
+                    </p>
+                </div>
+
+                <div class="date" id="dashboardDate">
+                    Dashboard Staff
+                </div>
+
+            </div>
+
+
+            <!-- STATISTICS -->
+            <div class="stats">
+
+                <div class="stat">
+                    <div class="stat-top">
+                        Total Pengajuan
+                        <div class="stat-icon">▣</div>
+                    </div>
+                    <strong id="statRequests">0</strong>
+                    <small>Seluruh pengajuan mahasiswa</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">
+                        Voting Berlangsung
+                        <div class="stat-icon">☑</div>
+                    </div>
+                    <strong id="statVoting">0</strong>
+                    <small>Voting pembukaan kelas</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">
+                        Menunggu Persetujuan
+                        <div class="stat-icon">◷</div>
+                    </div>
+                    <strong id="statPending">0</strong>
+                    <small>Pengajuan perlu ditinjau</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">
+                        Disetujui
+                        <div class="stat-icon">✓</div>
+                    </div>
+                    <strong id="statApproved">0</strong>
+                    <small>Pengajuan telah disetujui</small>
+                </div>
+
+            </div>
+
+
+            <!-- CONTENT GRID -->
+            <div class="content-grid">
+
+                <div>
+
+                    <!-- PENGAJUAN TERBARU -->
+                    <div class="panel">
+
+                        <div class="panel-head">
+                            <h3>Pengajuan Terbaru</h3>
+
+                            <button
+                                    type="button"
+                                    class="link-btn"
+                                    data-page="requests">
+                                Lihat semua →
+                            </button>
+                        </div>
+
+                        <div class="table-wrap">
+
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>Mahasiswa</th>
+                                    <th>Mata Kuliah</th>
+                                    <th>Jenis</th>
+                                    <th>Status</th>
+                                </tr>
+                                </thead>
+
+                                <tbody id="recentRequests">
+                                <tr>
+                                    <td colspan="4" class="empty">
+                                        Belum ada pengajuan
+                                    </td>
+                                </tr>
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- VOTING PREVIEW -->
+                    <div class="panel">
+
+                        <div class="panel-head">
+                            <h3>Voting Pembukaan Kelas</h3>
+
+                            <button
+                                    type="button"
+                                    class="link-btn"
+                                    data-page="voting">
+                                Lihat semua →
+                            </button>
+                        </div>
+
+                        <div id="votingPreview">
+                            <div class="empty">
+                                Belum ada voting berlangsung.
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- INFORMASI STAFF -->
+                <div>
+
+                    <div class="panel">
+
+                        <div class="panel-head">
+                            <h3>Informasi Staff</h3>
+                        </div>
+
+                        <div class="activity">
+
+                            <div class="activity-item">
+                                <div class="dot"></div>
+
+                                <div>
+                                    <b>Pengelolaan Pengajuan</b>
+                                    <small>
+                                        Periksa permohonan semester antara mahasiswa.
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="activity-item">
+                                <div class="dot"></div>
+
+                                <div>
+                                    <b>Verifikasi Voting</b>
+                                    <small>
+                                        Perhatikan jumlah mahasiswa yang berminat membuka kelas.
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="activity-item">
+                                <div class="dot"></div>
+
+                                <div>
+                                    <b>Persetujuan Akademik</b>
+                                    <small>
+                                        Pastikan pengajuan sesuai ketentuan akademik.
+                                    </small>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- AKSES CEPAT -->
+                    <div class="panel">
+
+                        <div class="panel-head">
+                            <h3>Akses Cepat</h3>
+                        </div>
+
+                        <div class="course-list">
+
+                            <button
+                                    type="button"
+                                    class="btn"
+                                    data-page="requests">
+                                Lihat Pengajuan
+                            </button>
+
+                            <button
+                                    type="button"
+                                    class="btn btn-soft"
+                                    data-page="voting">
+                                Kelola Voting
+                            </button>
+
+                            <button
+                                    type="button"
+                                    class="btn btn-outline"
+                                    data-page="approval">
+                                Persetujuan Pengajuan
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             DATA MAHASISWA
+        ================================== -->
+        <section class="page" id="students">
+
+            <div class="page-actions">
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+            </div>
+
+            <h1 class="page-title">Data Mahasiswa</h1>
+
+            <p class="sub">
+                Kelola data mahasiswa program studi.
+            </p>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Daftar Mahasiswa</h3>
+                </div>
+
+                <div id="studentsContent" class="empty">
+                    Data mahasiswa akan ditampilkan di sini.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             MATA KULIAH
+        ================================== -->
+
+        <section class="page" id="courses">
+
+            <div class="page-actions">
+                <button type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+            </div>
+
+            <h1 class="page-title">Mata Kuliah</h1>
+
+            <p class="sub">
+                Informasi mata kuliah program studi Teknik Informatika.
+            </p>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Daftar Mata Kuliah</h3>
+                </div>
+
+                <div class="toolbar">
+                    <input
+                            type="search"
+                            class="search"
+                            id="courseSearch"
+                            placeholder="Cari kode atau nama mata kuliah...">
+                </div>
+
+                <div class="table-wrap">
+
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Kode MK</th>
+                            <th>Nama Mata Kuliah</th>
+                            <th>SKS</th>
+                            <th>Semester</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="coursesBody">
+                        <tr>
+                            <td colspan="4" class="empty">
+                                Memuat data mata kuliah...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+                <div id="coursesTotal" class="sub"></div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =================================
+             SEMESTER DAN SKS
+        ================================== -->
+        <section class="page" id="semester">
+
+            <div class="page-actions">
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+            </div>
+
+            <h1 class="page-title">Semester & SKS</h1>
+
+            <p class="sub">
+                Kelola informasi semester akademik dan jumlah SKS.
+            </p>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Informasi Semester & SKS</h3>
+                </div>
+
+                <div id="semesterContent" class="empty">
+                    Informasi semester dan SKS akan ditampilkan di sini.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             PENGAJUAN
+        ================================== -->
+        <section class="page" id="requests">
+
+            <div class="page-actions">
+
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+
+            </div>
+
+            <h1 class="page-title">Semua Pengajuan</h1>
+
+            <p class="sub">
+                Kelola dan pantau seluruh pengajuan mahasiswa.
+            </p>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Seluruh Pengajuan Mahasiswa</h3>
+                </div>
+
+                <div class="toolbar">
+
+                    <input
+                            type="search"
+                            class="search"
+                            id="requestSearch"
+                            placeholder="Cari pengajuan...">
+
+                </div>
+
+                <div class="table-wrap">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Mahasiswa</th>
+                            <th>Mata Kuliah</th>
+                            <th>Jenis Pengajuan</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="requestsBody">
+
+                        <tr>
+                            <td colspan="5" class="empty">
+                                Belum ada data pengajuan.
+                            </td>
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             VOTING KELAS
+        ================================== -->
+        <section class="page" id="voting">
+
+            <div class="page-actions">
+
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+
+            </div>
+
+            <h1 class="page-title">Voting Pembukaan Kelas</h1>
+
+            <p class="sub">
+                Pantau minat mahasiswa terhadap pembukaan mata kuliah.
+            </p>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Daftar Voting</h3>
+                </div>
+
+                <div id="votingContent">
+
+                    <div class="empty">
+                        Belum ada voting tersedia.
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             PERSETUJUAN
+        ================================== -->
+        <section class="page" id="approval">
+
+            <div class="page-actions">
+
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+
+            </div>
+
+            <h1 class="page-title">Persetujuan Pengajuan</h1>
+
+            <p class="sub">
+                Review dan proses persetujuan pengajuan mahasiswa.
+            </p>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Pengajuan Menunggu Persetujuan</h3>
+                </div>
+
+                <div class="table-wrap">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Mahasiswa</th>
+                            <th>Mata Kuliah</th>
+                            <th>Jenis</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="approvalBody">
+
+                        <tr>
+                            <td colspan="5" class="empty">
+                                Belum ada pengajuan untuk disetujui.
+                            </td>
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             JADWAL KELAS
+        ================================== -->
+        <section class="page" id="schedules">
+
+            <div class="page-actions">
+
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+
+            </div>
+
+            <h1 class="page-title">Pengaturan Jadwal Kelas</h1>
+
+            <p class="sub">
+                Atur waktu, tempat, dan dosen pengampu mata kuliah
+                semester antara yang telah disetujui.
+            </p>
+
+
+            <!-- FORM JADWAL -->
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3 id="scheduleFormTitle">Tambah Jadwal Kelas</h3>
+                </div>
+
+                <form id="scheduleForm">
+
+                    <input type="hidden" id="scheduleId">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label for="scheduleCourse">
+                                Mata Kuliah
+                            </label>
+
+                            <select id="scheduleCourse" required>
+                                <option value="">
+                                    Pilih mata kuliah yang disetujui
+                                </option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleClass">
+                                Nama Kelas
+                            </label>
+
+                            <input
+                                    type="text"
+                                    id="scheduleClass"
+                                    value="SA"
+                                    placeholder="Contoh: SA-01"
+                                    required>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleYear">
+                                Tahun Akademik
+                            </label>
+
+                            <input
+                                    type="text"
+                                    id="scheduleYear"
+                                    readonly>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleSemester">
+                                Semester Akademik
+                            </label>
+
+                            <input
+                                    type="text"
+                                    id="scheduleSemester"
+                                    readonly>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleDay">
+                                Hari
+                            </label>
+
+                            <select id="scheduleDay" required>
+                                <option value="">Pilih Hari</option>
+                                <option value="Senin">Senin</option>
+                                <option value="Selasa">Selasa</option>
+                                <option value="Rabu">Rabu</option>
+                                <option value="Kamis">Kamis</option>
+                                <option value="Jumat">Jumat</option>
+                                <option value="Sabtu">Sabtu</option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleLecturer">
+                                Dosen Pengampu
+                            </label>
+
+                            <select id="scheduleLecturer" required>
+                                <option value="">Pilih Dosen</option>
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleStart">
+                                Jam Mulai
+                            </label>
+
+                            <input
+                                    type="time"
+                                    id="scheduleStart"
+                                    required>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleEnd">
+                                Jam Selesai
+                            </label>
+
+                            <input
+                                    type="time"
+                                    id="scheduleEnd"
+                                    required>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleBuilding">
+                                Gedung
+                            </label>
+
+                            <input
+                                    type="text"
+                                    id="scheduleBuilding"
+                                    placeholder="Contoh: FST"
+                                    required>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="scheduleRoom">
+                                Ruangan
+                            </label>
+
+                            <input
+                                    type="text"
+                                    id="scheduleRoom"
+                                    placeholder="Contoh: 305"
+                                    required>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="course-list" style="margin-top:20px;">
+
+                        <button
+                                type="submit"
+                                class="btn btn-primary"
+                                id="saveScheduleButton">
+                            Simpan Jadwal
+                        </button>
+
+                        <button
+                                type="button"
+                                class="btn btn-outline"
+                                id="cancelScheduleEdit"
+                                hidden>
+                            Batal Edit
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            <!-- DAFTAR JADWAL -->
+            <div class="panel">
+
+                <div class="panel-head">
+
+                    <h3>Daftar Jadwal Kelas</h3>
+
+                    <button
+                            type="button"
+                            class="btn btn-outline btn-sm"
+                            id="refreshSchedules">
+                        Refresh
+                    </button>
+
+                </div>
+
+
+                <div class="table-wrap">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Mata Kuliah</th>
+                            <th>Kelas</th>
+                            <th>Hari</th>
+                            <th>Waktu</th>
+                            <th>Tempat</th>
+                            <th>Dosen</th>
+                            <th>Aksi</th>
+                        </tr>
+                        </thead>
+
+
+                        <tbody id="schedulesBody">
+
+                        <tr>
+                            <td colspan="7" class="empty">
+                                Memuat jadwal kelas...
+                            </td>
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+
+<!-- AUTENTIKASI DAN ROLE STAFF -->
+<script type="module" src="../dashboard-auth.js"></script>
+<script type="module" src="./staff-dashboard.js"></script>
+
+</body>
+</html>

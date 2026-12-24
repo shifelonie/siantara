@@ -1,0 +1,250 @@
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+// =====================================
+// KONFIGURASI
+// =====================================
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get(
+  "SUPABASE_SERVICE_ROLE_KEY"
+)!;
+
+const MIN_IPK_SEMESTER_ATAS = Number(
+  Deno.env.get("MIN_IPK_SEMESTER_ATAS")
+);
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+// Client untuk memverifikasi akun pengguna
+const authClient = createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+// Client backend untuk mengakses database
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY
+);
+
+// =====================================
+// FUNGSI UTAMA
+// =====================================
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return Response.json(
+      { success: false, message: "Method tidak diizinkan." },
+      { status: 405, headers: corsHeaders }
+    );
+  }
+
+  try {
+    // 1. Verifikasi token login
+    const authorization = req.headers.get("Authorization");
+
+    if (!authorization?.startsWith("Bearer ")) {
+      throw new Error("Token login tidak ditemukan.");
+    }
+
+    const token = authorization.replace("Bearer ", "");
+
+    const { data: authData, error: authError } =
+      await authClient.auth.getUser(token);
+
+    if (authError || !authData.user) {
+      throw new Error("Sesi login tidak valid.");
+    }
+
+    // 2. Ambil profil pengguna
+    const { data: profil, error: profilError } = await supabase
+      .from("profil_pengguna")
+      .select("id, nim, role")
+      .eq("id", authData.user.id)
+      .single();
+
+    if (profilError || !profil) {
+      throw new Error("Profil pengguna tidak ditemukan.");
+    }
+
+    if (profil.role !== "Mahasiswa" || !profil.nim) {
+      throw new Error("Hanya mahasiswa yang dapat mengajukan mata kuliah.");
+    }
+
+    const nim = profil.nim;
+
+    // 3. Ambil data dari formulir
+    const body = await req.json();
+
+    const { kode_mk, jenis_pengajuan, alasan } = body;
+
+    if (!kode_mk || !jenis_pengajuan) {
+      throw new Error("Kode mata kuliah dan jenis pengajuan wajib diisi.");
+    }
+
+    if (
+      !["Mengulang nilai", "Semester atas"].includes(jenis_pengajuan)
+    ) {
+      throw new Error("Jenis pengajuan tidak valid.");
+    }
+
+    // 4. Ambil data mahasiswa
+    const { data: mahasiswa, error: mahasiswaError } = await supabase
+      .from("mahasiswa")
+      .select("nim, nama, semester, ipk, program_studi")
+      .eq("nim", nim)
+      .single();
+
+    if (mahasiswaError || !mahasiswa) {
+      throw new Error("Data mahasiswa tidak ditemukan.");
+    }
+
+    // 5. Ambil data mata kuliah
+    const { data: matkul, error: matkulError } = await supabase
+      .from("mata_kuliah")
+      .select("kode_mk, nama_mk, sks, semester, program_studi")
+      .eq("kode_mk", kode_mk)
+      .eq("program_studi", mahasiswa.program_studi)
+      .single();
+
+    if (matkulError || !matkul) {
+      throw new Error("Mata kuliah tidak ditemukan untuk program studi ini.");
+    }
+
+    // 6. Periksa pengajuan ganda
+    const { data: pengajuanLama, error: duplicateError } =
+      await supabase
+        .from("pengajuan")
+        .select("id, status")
+        .eq("nim", nim)
+        .eq("kode_mk", kode_mk)
+        .neq("status", "Ditolak")
+        .limit(1);
+
+    if (duplicateError) throw duplicateError;
+
+    if (pengajuanLama && pengajuanLama.length > 0) {
+      throw new Error("Mata kuliah ini sudah pernah diajukan.");
+    }
+
+    // 7. Validasi jenis pengajuan
+    let nilaiSebelumnya: string | null = null;
+
+    if (jenis_pengajuan === "Mengulang nilai") {
+      const { data: nilai, error: nilaiError } = await supabase
+        .from("nilai_mahasiswa")
+        .select("nilai_huruf")
+        .eq("nim", nim)
+        .eq("kode_mk", kode_mk)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (nilaiError) throw nilaiError;
+
+      if (!nilai) {
+        throw new Error("Riwayat nilai mata kuliah tidak ditemukan.");
+      }
+
+      nilaiSebelumnya = nilai.nilai_huruf;
+
+      if (!["C", "D", "E"].includes(nilaiSebelumnya)) {
+        throw new Error(
+          "Mata kuliah hanya dapat diulang jika nilai sebelumnya C, D, atau E."
+        );
+      }
+    }
+
+    if (jenis_pengajuan === "Semester atas") {
+      if (!Number.isFinite(MIN_IPK_SEMESTER_ATAS)) {
+        throw new Error(
+          "Batas IPK semester atas belum dikonfigurasi di Edge Function."
+        );
+      }
+
+      if (Number(mahasiswa.ipk) < MIN_IPK_SEMESTER_ATAS) {
+        throw new Error("IPK belum memenuhi syarat semester atas.");
+      }
+
+      if (matkul.semester <= mahasiswa.semester) {
+        throw new Error(
+          "Mata kuliah yang dipilih bukan mata kuliah semester atas."
+        );
+      }
+    }
+
+    // 8. Hitung total SKS pengajuan aktif
+    const { data: pengajuanAktif, error: sksError } = await supabase
+      .from("pengajuan")
+      .select("sks")
+      .eq("nim", nim)
+      .neq("status", "Ditolak");
+
+    if (sksError) throw sksError;
+
+    const totalSKS = (pengajuanAktif || []).reduce(
+      (total, item) => total + Number(item.sks || 0),
+      0
+    );
+
+    if (totalSKS + Number(matkul.sks) > 9) {
+      throw new Error(
+        `Batas maksimal 9 SKS. SKS saat ini: ${totalSKS}.`
+      );
+    }
+
+    // 9. Simpan pengajuan ke database utama
+    const { data: pengajuanBaru, error: insertError } = await supabase
+      .from("pengajuan")
+      .insert({
+        nim: nim,
+        kode_mk: matkul.kode_mk,
+        jenis_pengajuan: jenis_pengajuan,
+        alasan: alasan || null,
+        sks: matkul.sks,
+        ipk_saat_pengajuan: mahasiswa.ipk,
+        nilai_sebelumnya: nilaiSebelumnya,
+        semester_mahasiswa: mahasiswa.semester,
+        status: "Menunggu Review",
+        jumlah_vote: 0,
+      })
+      .select()
+      .single();
+
+    if (insertError) throw insertError;
+
+    // 10. Respons berhasil
+    return Response.json(
+      {
+        success: true,
+        message: "Pengajuan mata kuliah berhasil dikirim.",
+        data: pengajuanBaru,
+      },
+      { status: 201, headers: corsHeaders }
+    );
+
+  } catch (error) {
+    console.error("AJUKAN MATA KULIAH:", error);
+
+    return Response.json(
+      {
+        success: false,
+        message: error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan pada server.",
+      },
+      { status: 400, headers: corsHeaders }
+    );
+  }
+});

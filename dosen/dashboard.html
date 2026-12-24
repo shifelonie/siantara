@@ -1,0 +1,499 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Dosen - SIANTARA</title>
+
+    <link rel="stylesheet" href="../siantara.css">
+
+    <style>
+        .dosen-dashboard .page { display: none; }
+        .dosen-dashboard .page.active { display: block; }
+
+        .dosen-dashboard .dosen-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin: 22px 0;
+        }
+
+        .dosen-dashboard .dosen-stat,
+        .dosen-dashboard .dosen-panel {
+            background: #fff;
+            border: 1px solid #e7edf3;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .dosen-dashboard .dosen-stat strong {
+            display: block;
+            font-size: 28px;
+            color: #102b46;
+            margin: 10px 0 4px;
+        }
+
+        .dosen-dashboard .dosen-stat small,
+        .dosen-dashboard .muted {
+            color: #718096;
+        }
+
+        .dosen-dashboard .dosen-panel {
+            margin-top: 20px;
+        }
+
+        .dosen-dashboard .dosen-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .dosen-dashboard .dosen-panel-head h3 {
+            margin: 0;
+        }
+
+        .dosen-dashboard .table-wrap {
+            overflow-x: auto;
+        }
+
+        .dosen-dashboard table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        .dosen-dashboard th,
+        .dosen-dashboard td {
+            padding: 13px 12px;
+            border-bottom: 1px solid #edf1f5;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .dosen-dashboard th {
+            color: #526579;
+            background: #f7f9fc;
+        }
+
+        .dosen-dashboard .empty {
+            text-align: center;
+            padding: 28px;
+            color: #7b8794;
+        }
+
+        .dosen-dashboard .dosen-field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-bottom: 16px;
+        }
+
+        .dosen-dashboard .dosen-field label {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .dosen-dashboard .dosen-field select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dce4ed;
+            border-radius: 9px;
+            background: #fff;
+        }
+
+        .dosen-dashboard .dosen-welcome {
+            background: linear-gradient(120deg, #102b46, #1b527e);
+            color: #fff;
+            border-radius: 16px;
+            padding: 25px;
+            margin-top: 18px;
+        }
+
+        .dosen-dashboard .dosen-welcome p {
+            color: #e0eaf3;
+            margin-bottom: 0;
+        }
+
+        .dosen-dashboard .dosen-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #edf4ff;
+            color: #245b91;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .dosen-dashboard .dosen-toast {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            z-index: 9999;
+            padding: 13px 18px;
+            background: #102b46;
+            color: #fff;
+            border-radius: 9px;
+            display: none;
+        }
+
+        .dosen-dashboard .dosen-toast.show {
+            display: block;
+        }
+
+        @media(max-width: 900px) {
+            .dosen-dashboard .dosen-stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media(max-width: 520px) {
+            .dosen-dashboard .dosen-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body data-required-role="dosen" class="dosen-dashboard">
+
+<div class="app">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-mark">S</div>
+            <div class="brand-copy">
+                <strong>SIANTARA</strong>
+                <small>Sistem Semester Antara</small>
+            </div>
+        </div>
+
+        <div class="nav-label">MENU DOSEN</div>
+
+        <nav class="nav" id="navigation">
+
+            <button type="button" class="active" data-page="dashboard">
+                <span class="ico">▦</span>
+                <span>Dashboard</span>
+            </button>
+
+            <button type="button" data-page="students">
+                <span class="ico">▤</span>
+                <span>Data Mahasiswa</span>
+            </button>
+
+            <button type="button" data-page="schedules">
+                <span class="ico">◷</span>
+                <span>Jadwal Mengajar</span>
+            </button>
+
+            <button type="button" data-page="grades">
+                <span class="ico">▣</span>
+                <span>Input Nilai</span>
+            </button>
+
+        </nav>
+
+        <div class="side-bottom">
+            <button type="button" id="logoutButton" class="logout-button">
+                Logout
+            </button>
+
+            <div>
+                <strong>SIANTARA</strong><br>
+                Panel Dosen Pengampu
+            </div>
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div class="crumb" id="breadcrumb">
+                SIANTARA / <b>Dashboard</b>
+            </div>
+
+            <div class="top-right">
+                <div class="avatar" id="profileAvatar">D</div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD -->
+        <section class="page active" id="page-dashboard">
+
+            <h1 class="page-title">Dashboard Dosen</h1>
+
+            <p class="sub">
+                Informasi jadwal mengajar dan pengajuan kelas yang berkaitan dengan Anda.
+            </p>
+
+            <div class="dosen-welcome">
+                <h2>
+                    Selamat datang,
+                    <span id="profileName">Dosen</span> 👋
+                </h2>
+
+                <p>
+                    Anda hanya dapat melihat kelas dan pengajuan yang sesuai
+                    dengan penugasan mengajar akun Anda.
+                </p>
+            </div>
+
+            <div class="dosen-stats">
+
+                <div class="dosen-stat">
+                    <span>Jadwal Mengajar</span>
+                    <strong id="statSchedules">0</strong>
+                    <small>Total kelas yang diampu</small>
+                </div>
+
+                <div class="dosen-stat">
+                    <span>Pengajuan Terkait</span>
+                    <strong id="statRequests">0</strong>
+                    <small>Pengajuan pada kelas Anda</small>
+                </div>
+
+                <div class="dosen-stat">
+                    <span>Mahasiswa</span>
+                    <strong id="statStudents">0</strong>
+                    <small>Peserta terdaftar</small>
+                </div>
+
+                <div class="dosen-stat">
+                    <span>Nilai Tersimpan</span>
+                    <strong id="statGrades">0</strong>
+                    <small>Nilai pada kelas Anda</small>
+                </div>
+
+            </div>
+
+            <!-- PENGAJUAN YANG TERKAIT DENGAN DOSEN -->
+            <div class="dosen-panel">
+
+                <div class="dosen-panel-head">
+                    <div>
+                        <h3>Pengajuan Kelas Terkait</h3>
+                        <small class="muted">
+                            Hanya pengajuan pada kelas yang Anda ampu.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Mahasiswa</th>
+                            <th>Mata Kuliah</th>
+                            <th>Kelas</th>
+                            <th>Jenis</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="requestsBody">
+                        <tr>
+                            <td colspan="5" class="empty">
+                                Memuat pengajuan...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- DATA MAHASISWA -->
+        <section class="page" id="page-students">
+
+            <h1 class="page-title">Data Mahasiswa</h1>
+
+            <p class="sub">
+                Daftar mahasiswa yang terdaftar pada kelas yang Anda ampu.
+            </p>
+
+            <div class="dosen-panel">
+
+                <div class="dosen-panel-head">
+                    <h3>Daftar Peserta Kelas</h3>
+
+                    <select id="studentScheduleFilter">
+                        <option value="">Semua Jadwal Saya</option>
+                    </select>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>NIM</th>
+                            <th>Nama Mahasiswa</th>
+                            <th>Mata Kuliah</th>
+                            <th>Kelas</th>
+                            <th>Nilai</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="studentsBody">
+                        <tr>
+                            <td colspan="6" class="empty">
+                                Memuat data mahasiswa...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- JADWAL MENGAJAR -->
+        <section class="page" id="page-schedules">
+
+            <h1 class="page-title">Jadwal Mengajar</h1>
+
+            <p class="sub">
+                Jadwal mata kuliah yang ditugaskan kepada Anda.
+            </p>
+
+            <div class="dosen-panel">
+
+                <div class="dosen-panel-head">
+                    <h3>Jadwal Saya</h3>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Kode MK</th>
+                            <th>Mata Kuliah</th>
+                            <th>Kelas</th>
+                            <th>Hari</th>
+                            <th>Waktu</th>
+                            <th>Tempat</th>
+                            <th>Tahun Akademik</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="schedulesBody">
+                        <tr>
+                            <td colspan="8" class="empty">
+                                Memuat jadwal mengajar...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- INPUT NILAI -->
+        <section class="page" id="page-grades">
+
+            <h1 class="page-title">Input Nilai</h1>
+
+            <p class="sub">
+                Masukkan nilai akhir mahasiswa pada kelas yang Anda ampu.
+            </p>
+
+            <div class="dosen-panel">
+
+                <div class="dosen-panel-head">
+                    <h3>Form Input Nilai</h3>
+                </div>
+
+                <form id="gradeForm">
+
+                    <div class="dosen-field">
+                        <label for="gradeSchedule">Jadwal / Mata Kuliah</label>
+                        <select id="gradeSchedule" required>
+                            <option value="">Pilih jadwal mengajar</option>
+                        </select>
+                    </div>
+
+                    <div class="dosen-field">
+                        <label for="gradeStudent">Mahasiswa</label>
+                        <select id="gradeStudent" required>
+                            <option value="">Pilih mahasiswa</option>
+                        </select>
+                    </div>
+
+                    <div class="dosen-field">
+                        <label for="gradeValue">Nilai Akhir</label>
+                        <select id="gradeValue" required>
+                            <option value="">Pilih nilai</option>
+                            <option value="A">A</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B">B</option>
+                            <option value="B-">B-</option>
+                            <option value="C+">C+</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                            <option value="E">E</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="saveGradeButton">
+                        Simpan Nilai
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div class="dosen-panel">
+
+                <div class="dosen-panel-head">
+                    <h3>Riwayat Nilai Kelas</h3>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>NIM</th>
+                            <th>Nama Mahasiswa</th>
+                            <th>Mata Kuliah</th>
+                            <th>Kelas</th>
+                            <th>Nilai</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="gradeHistoryBody">
+                        <tr>
+                            <td colspan="5" class="empty">
+                                Memuat nilai...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<div class="dosen-toast" id="dosenToast"></div>
+
+<script type="module" src="../dashboard-auth.js"></script>
+<script type="module" src="dosen-dashboard.js"></script>
+
+</body>
+</html>

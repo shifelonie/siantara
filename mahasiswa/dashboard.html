@@ -1,0 +1,545 @@
+<!----------file: mahasiswa/dashboards.html----------->
+
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIANTARA | Dashboard Mahasiswa</title>
+    <link rel="stylesheet" href="../siantara.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body data-required-role="mahasiswa">
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-mark">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div class="brand-copy">
+                <strong>SIANTARA</strong>
+                <small>Semester Antara System</small>
+            </div>
+        </div>
+
+        <div class="nav-label">MENU UTAMA</div>
+
+        <nav class="nav">
+            <button class="active" data-page="dashboard">
+                <span class="ico"><i class="fa-solid fa-house"></i></span>
+                Dashboard
+            </button>
+
+            <button data-page="catalog">
+                <span class="ico"><i class="fa-solid fa-book-open"></i></span>
+                Katalog Mata Kuliah
+            </button>
+
+            <button data-page="requests">
+                <span class="ico"><i class="fa-solid fa-file-lines"></i></span>
+                Pengajuan Saya
+            </button>
+
+            <button data-page="voting">
+                <span class="ico"><i class="fa-solid fa-check-to-slot"></i></span>
+                Voting Kelas
+            </button>
+            <button type="button" data-page="profile">
+                <span class="ico"><i class="fa-solid fa-user"></i></span>
+                Profil Saya
+            </button>
+        </nav>
+
+        <div class="side-bottom">
+            <div class="profile-card">
+                <div class="avatar" id="avatar">M</div>
+                <div class="profile-info">
+                    <strong id="sidebarName">Mahasiswa</strong>
+                    <small>Mahasiswa</small>
+                </div>
+            </div>
+
+            <button type="button" id="logoutButton" class="logout-button">
+                Logout
+            </button>
+        </div>
+
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div class="crumb">
+                <i class="fa-solid fa-house"></i>
+                <span>/</span>
+                <span id="breadcrumb">Dashboard</span>
+            </div>
+
+            <div class="top-right">
+                <div class="today" id="today"></div>
+                <div class="avatar" id="profileAvatar">M</div>
+            </div>
+        </header>
+
+        <!-- ================= DASHBOARD ================= -->
+        <section class="page active" id="page-dashboard">
+
+            <div class="page-title">Dashboard</div>
+            <div class="sub">Ringkasan aktivitas akademik dan semester antara Anda.</div>
+
+            <!-- WELCOME -->
+            <div class="welcome">
+                <div>
+                    <span class="welcome-tag">
+                        <i class="fa-solid fa-sparkles"></i>
+                        SISTEM SEMESTER ANTARA
+                    </span>
+
+                    <h2 id="greeting">Selamat datang!</h2>
+
+                    <p id="welcome">
+                        Kelola pengajuan mata kuliah dan pantau aktivitas semester antara Anda.
+                    </p>
+                </div>
+
+                <div class="date" id="welcomeDate"></div>
+            </div>
+
+            <!-- STATISTICS -->
+            <div class="stats">
+
+                <div class="stat">
+                    <div class="stat-top">
+                        <span>Total Pengajuan</span>
+                        <div class="stat-icon blue">
+                            <i class="fa-solid fa-file-circle-plus"></i>
+                        </div>
+                    </div>
+                    <strong id="statRequests">0</strong>
+                    <small>Pengajuan mata kuliah</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">
+                        <span>Voting Diikuti</span>
+                        <div class="stat-icon purple">
+                            <i class="fa-solid fa-check-to-slot"></i>
+                        </div>
+                    </div>
+                    <strong id="statVoting">0</strong>
+                    <small>Voting kelas</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">
+                        <span>Total SKS</span>
+                        <div class="stat-icon orange">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                    </div>
+                    <strong id="statSks">0</strong>
+                    <small>SKS yang diajukan</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">
+                        <span>Disetujui</span>
+                        <div class="stat-icon green">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+                    <strong id="statApproved">0</strong>
+                    <small>Pengajuan disetujui</small>
+                </div>
+
+            </div>
+
+            <!-- CONTENT GRID -->
+            <div class="content-grid">
+
+                <!-- ACTIVITY -->
+                <div class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <h3>Aktivitas Terbaru</h3>
+                            <p class="muted">Riwayat aktivitas Anda.</p>
+                        </div>
+                    </div>
+
+                    <div class="activity" id="activityList">
+                        <div class="empty">Belum ada aktivitas.</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- MATA KULIAH DISETUJUI -->
+            <div class="panel" style="margin-top: 24px;">
+                <div class="panel-head">
+                    <div>
+                        <h3>Mata Kuliah Disetujui</h3>
+                        <p class="muted">
+                            Daftar mata kuliah yang telah disetujui Staff Prodi.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="course-list" id="approvedCourses">
+                    <div class="empty">
+                        Memuat mata kuliah disetujui...
+                    </div>
+                </div>
+            </div>
+
+
+        </section>
+
+
+        <!-- ================= KATALOG ================= -->
+        <section class="page" id="page-catalog">
+
+            <div class="page-title">Katalog Mata Kuliah</div>
+            <div class="sub">
+                Lihat mata kuliah berdasarkan paket semester Teknik Informatika.
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <div>
+                        <h3>Paket Semester</h3>
+                        <p class="muted">
+                            Pilih semester untuk melihat daftar mata kuliah yang tersedia.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="toolbar">
+                    <input
+                            class="search"
+                            type="text"
+                            id="courseSearch"
+                            placeholder="Cari kode, mata kuliah, dosen, atau kelas..."
+                    >
+
+                    <span class="muted">
+                Maksimal pengajuan: 9 SKS
+            </span>
+                </div>
+
+                <div id="semesterCatalogs">
+                    <div class="empty">Memuat paket semester...</div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================= PENGAJUAN ================= -->
+        <section class="page" id="page-requests">
+
+            <div class="page-title">Pengajuan Saya</div>
+            <div class="sub">
+                Pantau status pengajuan mata kuliah semester antara Anda.
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <div>
+                        <h3>Riwayat Pengajuan</h3>
+                        <p class="muted">Daftar pengajuan mata kuliah.</p>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Mata Kuliah</th>
+                            <th>SKS</th>
+                            <th>Jenis</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="requestsBody">
+                        <tr>
+                            <td colspan="6" class="empty">
+                                Belum ada pengajuan.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ================= VOTING ================= -->
+        <section class="page" id="page-voting">
+
+            <div class="page-title">Voting Kelas</div>
+            <div class="sub">
+                Lihat mata kuliah yang diajukan dan berikan suara Anda.
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <div>
+                        <h3>Daftar Voting</h3>
+                        <p class="muted">Partisipasi pembukaan kelas semester antara.</p>
+                    </div>
+                </div>
+
+                <div id="votingList">
+                    <div class="empty">
+                        Belum ada voting tersedia.
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- HALAMAN PROFIL MAHASISWA -->
+        <section class="page" id="page-profile">
+
+            <h1 class="page-title">Profil Saya</h1>
+            <p class="sub">
+                Informasi identitas dan riwayat akademik mahasiswa.
+            </p>
+
+
+            <div class="profile-hero">
+
+                <div class="profile-avatar-wrapper">
+                    <div id="profileLargeAvatar">M</div>
+                    <img id="profilePhoto" alt="Foto Profil" hidden>
+                </div>
+
+                <div class="profile-hero-info">
+                    <h2 id="profileFullName">Memuat profil...</h2>
+                    <p id="profileIdentityNim">NIM: -</p>
+
+                    <span class="profile-role-label">Mahasiswa</span>
+
+                    <div class="profile-photo-actions">
+                        <label for="profilePhotoInput" class="btn btn-outline">
+                            <i class="fa-solid fa-camera"></i>
+                            Ganti Foto Profil
+                        </label>
+
+                        <input
+                                type="file"
+                                id="profilePhotoInput"
+                                accept="image/jpeg,image/png,image/webp"
+                                hidden
+                        >
+
+                        <small id="profilePhotoMessage"></small>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h3><i class="fa-solid fa-id-card"></i> Identitas Akademik</h3>
+                </div>
+
+                <div id="profileLoading" class="empty">
+                    Memuat data identitas...
+                </div>
+
+                <div id="profileIdentityGrid" class="profile-grid hidden">
+                    <div class="profile-field">
+                        <small>NIM</small>
+                        <strong id="profileNim">-</strong>
+                    </div>
+
+                    <div class="profile-field">
+                        <small>Nama Lengkap</small>
+                        <strong id="profileName">-</strong>
+                    </div>
+
+                    <div class="profile-field">
+                        <small>Program Studi</small>
+                        <strong id="profileStudyProgram">-</strong>
+                    </div>
+
+                    <div class="profile-field">
+                        <small>Semester</small>
+                        <strong id="profileSemester">-</strong>
+                    </div>
+
+                    <div class="profile-field">
+                        <small>IPK</small>
+                        <strong id="profileIPK">-</strong>
+                    </div>
+
+                    <div class="profile-field">
+                        <small>Kelas</small>
+                        <strong id="profileClass">-</strong>
+                    </div>
+                    <div class="profile-field">
+                        <small>Email Akun</small>
+                        <strong id="profileInstitutionEmail">-</strong>
+                    </div>
+
+                    <div class="profile-field">
+                        <small>Role Akun</small>
+                        <strong id="profileAccountRole">-</strong>
+                    </div>
+
+                    <div class="profile-field">
+                        <small>Dosen Pembimbing Akademik</small>
+                        <strong id="profileAcademicAdvisor">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h3><i class="fa-solid fa-graduation-cap"></i> Riwayat Nilai</h3>
+                    <span class="muted" id="profileGradeCount">0 mata kuliah</span>
+                </div>
+
+                <div id="profileGradeLoading" class="empty">
+                    Memuat riwayat nilai...
+                </div>
+
+                <div id="profileGradeError" class="notice hidden"></div>
+
+                <div id="profileGradeEmpty" class="empty hidden">
+                    Belum ada riwayat nilai yang tersedia.
+                </div>
+
+                <div id="profileGradeTableWrap" class="table-wrap hidden">
+                    <table class="profile-grade-table">
+                        <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Kode Mata Kuliah</th>
+                            <th>Nama Mata Kuliah</th>
+                            <th>Nilai Huruf</th>
+                            <th>Nilai Angka</th>
+                        </tr>
+                        </thead>
+                        <tbody id="profileGradeBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- ================= MODAL PENGAJUAN ================= -->
+<div class="modal-backdrop" id="requestModal">
+
+    <div class="modal">
+
+        <div class="modal-head">
+            <div>
+                <h3>Pengajuan Semester Antara</h3>
+                <p class="muted">Lengkapi informasi pengajuan mata kuliah.</p>
+            </div>
+
+            <button class="close" type="button" id="closeModal">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="requestForm">
+
+            <div class="form-grid">
+
+                <!-- COURSE -->
+                <div class="field full">
+                    <label>Mata Kuliah</label>
+                    <div id="selectedCourse" class="notice">
+                        Belum dipilih
+                    </div>
+                </div>
+
+                <input type="hidden" id="courseId">
+                <input type="hidden" id="studentNim">
+
+                <div class="field full">
+                    <label for="dosenSelect">Dosen Pengampu</label>
+                    <select id="dosenSelect">
+                        <option value="">Pilih dosen pengampu...</option>
+                    </select>
+                </div>
+
+                <div class="field full">
+                    <label for="requestType">Jenis Pengajuan</label>
+
+                    <select id="requestType" required>
+                        <option value="">Pilih Jenis Pengajuan</option>
+                        <option value="Mengulang">Mengulang Semester</option>
+                        <option value="Semester Atas">Semester Atas</option>
+                    </select>
+                </div>
+
+
+                <!-- REASON -->
+                <div class="field full">
+                    <label for="reason">Alasan Pengajuan</label>
+
+                    <textarea
+                            id="reason"
+                            placeholder="Jelaskan alasan Anda mengajukan mata kuliah ini..."
+                            required
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" id="cancelModal">
+                    Batal
+                </button>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    Kirim Pengajuan
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SCRIPTS -->
+<script type="module" src="../dashboard-auth.js"></script>
+<script type="module" src="../siantara.js"></script>
+
+</body>
+</html>

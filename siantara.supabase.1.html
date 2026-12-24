@@ -1,0 +1,197 @@
+<!----------file: siantara.supabase.1.html----------->
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIANTARA — Sistem Informasi Layanan Semester Antara</title>
+        <link rel="stylesheet" href="siantara.css">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand"><div class="brand-mark">🎓</div><div class="brand-copy"><strong>SIANTARA</strong><small>Layanan Semester Antara</small></div></div>
+        <div class="nav-label">MENU UTAMA</div>
+        <nav class="nav" id="navigation">
+            <button class="active" data-page="dashboard"><span class="ico">▦</span><span>Dashboard</span></button>
+            <button data-page="catalog"><span class="ico">▤</span><span>Katalog Mata Kuliah</span></button>
+            <button data-page="requests"><span class="ico">▣</span><span>Request Saya</span></button>
+            <button data-page="voting"><span class="ico">◉</span><span>Voting Kelas</span></button>
+            <button data-page="admin" class="admin-only"><span class="ico">⚙</span><span>Kelola Pengajuan</span></button>
+        </nav>
+        <div class="side-bottom">Prototype SIANTARA v1.0<br>Data tersimpan di browser ini.</div>
+    </aside>
+    <main class="main">
+        <header class="topbar"><div class="crumb">SIANTARA / <b id="crumb">Dashboard</b></div><div class="top-right">
+            <select class="role-select" id="roleSelect" aria-label="Pilih peran"><option value="student">Mode Mahasiswa</option><option value="staff">Mode Staff Prodi</option><option value="lecturer">Mode Dosen</option></select>
+            <div class="avatar" id="avatar">MZ</div>
+        </div></header>
+
+        <section class="page active" id="page-dashboard">
+            <h1 class="page-title">Dashboard</h1><p class="sub" id="greeting">Selamat datang kembali, Muhammad Zahran.</p>
+            <div class="welcome"><div><h2>Semester Antara, Lebih Mudah.</h2><p>Ajukan mata kuliah, ikuti voting pembukaan kelas, dan pantau proses pengajuan Semester Antara melalui satu platform.</p></div><div class="date" id="today">17 November 2026</div></div>
+            <div class="stats">
+                <div class="stat"><div class="stat-top">Total request <span class="stat-icon">▣</span></div><strong id="statRequests">2</strong><small>Pengajuan yang tercatat</small></div>
+                <div class="stat"><div class="stat-top">Voting aktif <span class="stat-icon">◉</span></div><strong id="statVoting">3</strong><small>Kelas dapat diikuti</small></div>
+                <div class="stat"><div class="stat-top">Total SKS diajukan <span class="stat-icon">◷</span></div><strong id="statSks">6</strong><small>Contoh batas maksimal 9 SKS</small></div>
+                <div class="stat"><div class="stat-top">Disetujui <span class="stat-icon">✓</span></div><strong id="statApproved">1</strong><small>Pengajuan disetujui</small></div>
+            </div>
+            <div class="content-grid">
+                <div class="panel"><div class="panel-head"><h3>Voting kelas yang tersedia</h3><button class="link-btn" data-go="voting">Lihat semua →</button></div><div class="course-list" id="dashboardCourses"></div></div>
+                <div><div class="panel"><div class="panel-head"><h3>Aktivitas terbaru</h3><span class="muted">Terakhir</span></div><div class="activity" id="activityList"></div></div>
+                    <div class="panel"><div class="panel-head"><h3>Informasi layanan</h3></div><div class="muted" style="line-height:1.8">• Maksimal pengajuan pada prototype ini adalah <b>9 SKS</b>.<br>• Kelas membutuhkan minimal <b>15 peminat</b> untuk diteruskan ke Staff Prodi.<br>• Persetujuan akhir tetap dilakukan oleh Staff Prodi.</div></div></div>
+            </div>
+        </section>
+
+        <section class="page" id="page-catalog">
+            <h1 class="page-title">Katalog Mata Kuliah</h1><p class="sub">Temukan mata kuliah yang dapat diajukan untuk Semester Antara.</p>
+            <div class="notice">Pilih mata kuliah dari database SIANTARA untuk mengajukan pembukaan kelas.</div>
+            <div class="toolbar">
+                <input class="search" id="courseSearch" placeholder="Cari kode atau nama mata kuliah...">
+
+                <button type="button" id="toggleFilter">
+                    Tampilkan Filter ▼
+                </button>
+                <select id="semesterFilter">
+                    <option value="">Semua Semester</option>
+                    <option value="1">Semester 1</option>
+                    <option value="2">Semester 2</option>
+                    <option value="3">Semester 3</option>
+                    <option value="4">Semester 4</option>
+                    <option value="5">Semester 5</option>
+                    <option value="6">Semester 6</option>
+                    <option value="7">Semester 7</option>
+                    <option value="8">Semester 8</option>
+                </select>
+                <span class="muted">Batas simulasi: 9 SKS</span>
+            </div>
+            <div class="panel"><div class="table-wrap"><table><thead><tr><th>KODE</th><th>MATA KULIAH</th><th>SEMESTER</th><th>SKS</th><th>JENIS</th><th>AKSI</th></tr></thead><tbody id="catalogBody"></tbody></table></div></div>
+        </section>
+
+        <section class="page" id="page-requests">
+            <h1 class="page-title">Request Saya</h1><p class="sub">Pantau seluruh pengajuan mata kuliah Semester Antara.</p>
+            <div class="toolbar"><span class="muted" id="requestCount">0 pengajuan</span><button class="btn" data-go="catalog">+ Buat pengajuan</button></div>
+            <div class="panel"><div class="table-wrap"><table><thead><tr><th>MATA KULIAH</th><th>SKS</th><th>JENIS REQUEST</th><th>TANGGAL</th><th>STATUS</th></tr></thead><tbody id="requestsBody"></tbody></table></div></div>
+        </section>
+
+        <section class="page" id="page-voting">
+            <h1 class="page-title">Voting Kelas</h1><p class="sub">Dukung pembukaan kelas dengan menyatakan minat mengikuti mata kuliah.</p>
+            <div class="notice">Klik “Ikut Voting” untuk menambahkan minat. Kamu dapat membatalkan pilihan selama voting masih dibuka. Angka peserta merupakan simulasi.</div>
+            <div class="course-list" id="votingList"></div>
+        </section>
+
+        <section class="page" id="page-admin">
+            <h1 class="page-title">Kelola Pengajuan</h1><p class="sub">Dashboard Staff Prodi untuk memantau dan memproses permintaan mahasiswa.</p>
+            <div class="stats">
+                <div class="stat"><div class="stat-top">Menunggu review</div><strong id="adminPending">0</strong><small>Perlu ditinjau</small></div>
+                <div class="stat"><div class="stat-top">Siap ditinjau</div><strong id="adminReady">0</strong><small>Voting mencapai minimum</small></div>
+                <div class="stat"><div class="stat-top">Disetujui</div><strong id="adminApproved">0</strong><small>Sudah diproses</small></div>
+                <div class="stat"><div class="stat-top">Total pengajuan</div><strong id="adminTotal">0</strong><small>Semua mahasiswa</small></div>
+            </div>
+            <div class="panel"><div class="panel-head"><h3>Daftar pengajuan</h3><span class="muted">Aksi hanya simulasi</span></div><div class="table-wrap"><table><thead><tr><th>MAHASISWA</th><th>MATA KULIAH</th><th>SKS</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody id="adminBody"></tbody></table></div></div>
+        </section>
+    </main>
+</div>
+
+
+<div class="modal-backdrop" id="requestModal">
+    <div class="modal">
+
+        <!-- Header Modal -->
+        <div class="modal-head">
+            <h3>Ajukan Mata Kuliah</h3>
+            <button class="close" id="closeModal" type="button">×</button>
+        </div>
+
+        <!-- Form Pengajuan -->
+        <form id="requestForm">
+            <input type="hidden" id="courseId">
+
+            <!-- Informasi Mata Kuliah -->
+            <div class="notice" id="selectedCourse">
+                Lengkapi informasi pengajuan.
+            </div>
+
+            <div class="form-grid">
+
+                <!-- Jenis Pengajuan -->
+                <div class="field">
+                    <label for="requestType">Jenis Pengajuan</label>
+                    <select id="requestType" required>
+                        <option value="Mengulang">
+                            Mengulang Semester
+                        </option>
+                        <option value="Semester Atas">
+                            Menggunakan Semester Atas
+                        </option>
+                    </select>
+                </div>
+
+                <!-- NIM Mahasiswa -->
+                <div class="field">
+                    <label for="studentNim">NIM</label>
+                    <input
+                            type="text"
+                            id="studentNim"
+                            placeholder="Masukkan NIM"
+                            required
+                            readonly
+                    >
+                </div>
+
+                <!-- Alasan Pengajuan -->
+                <div class="field full">
+                    <label for="reason">Alasan Pengajuan</label>
+                    <textarea
+                            id="reason"
+                            placeholder="Tuliskan alasan pengajuan mata kuliah..."
+                            required
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <!-- Tombol Aksi -->
+            <div class="modal-actions">
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        id="cancelModal"
+                >
+                    Batal
+                </button>
+
+                <button
+                        type="submit"
+                        class="btn"
+                >
+                    Kirim Pengajuan
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Notifikasi -->
+<div class="toast" id="toast"></div>
+
+<!-- JavaScript SIANTARA -->
+<script type="module" src="siantara.js"></script>
+<script>
+    const toggleFilter = document.getElementById('toggleFilter');
+    const filterContainer = document.getElementById('filterContainer');
+
+    toggleFilter.addEventListener('click', () => {
+        const isHidden = filterContainer.hidden;
+
+        filterContainer.hidden = !isHidden;
+        toggleFilter.textContent = isHidden
+            ? 'Sembunyikan Filter ▲'
+            : 'Tampilkan Filter ▼';
+    });
+</script>
+</body>
+</html>
+
