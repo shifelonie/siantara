@@ -70,6 +70,11 @@
             <!-- PENGELOLAAN PENGAJUAN -->
             <div class="nav-label">PENGELOLAAN PENGAJUAN</div>
 
+            <button type="button" data-page="registration">
+                <span class="ico">◷</span>
+                <span>Periode Pendaftaran</span>
+            </button>
+
             <button type="button" data-page="requests">
                 <span class="ico">▣</span>
                 <span>Semua Pengajuan</span>
@@ -351,6 +356,152 @@
                         </div>
 
                     </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- =================================
+     PERIODE PENDAFTARAN
+================================== -->
+        <section class="page" id="registration">
+
+            <div class="page-actions">
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+            </div>
+
+            <h1 class="page-title">Periode Pendaftaran Semester Antara</h1>
+
+            <p class="sub">
+                Atur jadwal pembukaan dan penutupan pendaftaran yang berlaku
+                untuk seluruh mahasiswa.
+            </p>
+
+            <!-- STATUS PERIODE -->
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Status Periode Pendaftaran</h3>
+
+                    <button
+                            type="button"
+                            class="btn btn-outline btn-sm"
+                            id="refreshRegistrationPeriod">
+                        Refresh
+                    </button>
+                </div>
+
+                <div id="registrationPeriodStatus">
+                    <div class="empty">
+                        Memuat status periode pendaftaran...
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- FORM PERIODE -->
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Buka Periode Pendaftaran Baru</h3>
+                </div>
+
+                <p class="sub">
+                    Periode berlaku secara global. Tanggal penutupan yang dipilih
+                    tetap berlaku sampai pukul 23.59 WIB.
+                </p>
+
+                <form id="registrationPeriodForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="registrationPeriodName">
+                                Nama Periode
+                            </label>
+
+                            <input
+                                    type="text"
+                                    id="registrationPeriodName"
+                                    placeholder="Contoh: Semester Antara 2026/2027"
+                                    value="Pendaftaran Semester Antara"
+                                    maxlength="150"
+                                    required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="registrationStartDate">
+                                Tanggal Pembukaan
+                            </label>
+
+                            <input
+                                    type="date"
+                                    id="registrationStartDate"
+                                    required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="registrationEndDate">
+                                Tanggal Penutupan
+                            </label>
+
+                            <input
+                                    type="date"
+                                    id="registrationEndDate"
+                                    required>
+                        </div>
+
+                    </div>
+
+                    <div class="course-list" style="margin-top:20px;">
+
+                        <button
+                                type="submit"
+                                class="btn btn-primary"
+                                id="saveRegistrationPeriod">
+                            Buka Periode Pendaftaran
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <!-- RIWAYAT PERIODE -->
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Riwayat Periode Pendaftaran</h3>
+                </div>
+
+                <div class="table-wrap">
+
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Nama Periode</th>
+                            <th>Tanggal Pembukaan</th>
+                            <th>Tanggal Penutupan</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="registrationPeriodsBody">
+                        <tr>
+                            <td colspan="4" class="empty">
+                                Memuat riwayat periode...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
 
                 </div>
 

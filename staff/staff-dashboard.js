@@ -36,6 +36,7 @@ let allLecturers = [];
 let allVoting = [];
 let allVotes = [];
 let allSchedules = [];
+let allSchedules = [];
 // DATA PEMBAYARAN
 let allInvoices = [];
 let allPayments = [];
@@ -329,6 +330,297 @@ async function loadPayments() {
     allInvoiceDetails = detailResult.data || [];
 }
 
+// =====================================================
+// PERIODE PENDAFTARAN SEMESTER ANTARA
+// =====================================================
+
+async function loadRegistrationPeriods() {
+    const { data, error } = await supabase
+        .from('periode_pendaftaran_semester_antara')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    allRegistrationPeriods = data || [];
+
+    renderRegistrationPeriods();
+}
+
+
+// =====================================================
+// RENDER STATUS DAN RIWAYAT PERIODE
+// =====================================================
+
+function renderRegistrationPeriods() {
+    const statusContainer = $('registrationPeriodStatus');
+    const historyBody = $('registrationPeriodsBody');
+
+    const currentPeriod = allRegistrationPeriods.find(period =>
+        ['Dibuka', 'Terjadwal'].includes(period.status)
+    );
+
+    if (statusContainer) {
+        if (currentPeriod) {
+            let statusClass = 'ready';
+
+            if (currentPeriod.status === 'Dibuka') {
+                statusClass = 'approved';
+            }
+
+            statusContainer.innerHTML = `
+                <div class="panel">
+
+                    <div class="panel-head">
+                        <h3>
+                            ${escapeHTML(currentPeriod.nama_periode)}
+                        </h3>
+
+                        <span class="status ${statusClass}">
+                            ${escapeHTML(currentPeriod.status)}
+                        </span>
+                    </div>
+
+                    <p>
+                        Tanggal Pembukaan:
+                        <strong>
+                            ${formatDate(currentPeriod.tanggal_buka)}
+                        </strong>
+                    </p>
+
+                    <p>
+                        Tanggal Penutupan:
+                        <strong>
+                            ${formatDate(currentPeriod.tanggal_tutup)}
+                        </strong>
+                    </p>
+
+                    <p class="sub">
+                        ${
+                            currentPeriod.status === 'Dibuka'
+                                ? 'Pendaftaran sedang dibuka untuk mahasiswa.'
+                                : 'Periode sudah dijadwalkan dan akan dibuka otomatis pada tanggal yang ditentukan.'
+                        }
+                    </p>
+
+                </div>
+            `;
+        } else {
+            statusContainer.innerHTML = `
+                <div class="empty">
+                    Belum ada periode pendaftaran yang aktif
+                    atau terjadwal.
+                </div>
+            `;
+        }
+    }
+
+    if (historyBody) {
+        if (!allRegistrationPeriods.length) {
+            showError(
+                historyBody,
+                'Belum ada riwayat periode pendaftaran.',
+                4
+            );
+
+            return;
+        }
+
+        historyBody.innerHTML = allRegistrationPeriods.map(period => {
+            let statusClass = 'pending';
+
+            if (period.status === 'Dibuka') {
+                statusClass = 'approved';
+            } else if (period.status === 'Terjadwal') {
+                statusClass = 'ready';
+            } else if (period.status === 'Ditutup') {
+                statusClass = 'rejected';
+            }
+
+            return `
+                <tr>
+                    <td>
+                        <strong>
+                            ${escapeHTML(period.nama_periode)}
+                        </strong>
+                    </td>
+
+                    <td>
+                        ${formatDate(period.tanggal_buka)}
+                    </td>
+
+                    <td>
+                        ${formatDate(period.tanggal_tutup)}
+                    </td>
+
+                    <td>
+                        <span class="status ${statusClass}">
+                            ${escapeHTML(period.status)}
+                        </span>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+}
+
+
+// =====================================================
+// TANGGAL HARI INI (ZONA WAKTU JAKARTA)
+// =====================================================
+
+function getJakartaDateString() {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(new Date());
+
+    const values = {};
+
+    parts.forEach(part => {
+        values[part.type] = part.value;
+    });
+
+    return `${values.year}-${values.month}-${values.day}`;
+}
+
+
+// =====================================================
+// ATUR BATAS TANGGAL FORM PERIODE
+// =====================================================
+
+function setupRegistrationDateInputs() {
+    const startInput = $('registrationStartDate');
+    const endInput = $('registrationEndDate');
+
+    if (!startInput || !endInput) return;
+
+    const today = getJakartaDateString();
+
+    startInput.min = today;
+    endInput.min = today;
+
+    startInput.addEventListener('change', () => {
+        endInput.min = startInput.value || today;
+
+        if (
+            endInput.value &&
+            startInput.value &&
+            endInput.value < startInput.value
+        ) {
+            endInput.value = startInput.value;
+        }
+    });
+}
+
+
+// =====================================================
+// MEMBUKA PERIODE PENDAFTARAN
+// RPC: buka_periode_pendaftaran_semester_antara
+// =====================================================
+
+async function openRegistrationPeriod(event) {
+    event.preventDefault();
+
+    const form = $('registrationPeriodForm');
+    const button = $('saveRegistrationPeriod');
+
+    if (!form || !form.reportValidity()) return;
+
+    const namaPeriode =
+        $('registrationPeriodName').value.trim();
+
+    const tanggalBuka =
+        $('registrationStartDate').value;
+
+    const tanggalTutup =
+        $('registrationEndDate').value;
+
+    if (!namaPeriode) {
+        showMessage('Nama periode wajib diisi.');
+        return;
+    }
+
+    if (!tanggalBuka || !tanggalTutup) {
+        showMessage('Tanggal pembukaan dan penutupan wajib diisi.');
+        return;
+    }
+
+    if (tanggalTutup < tanggalBuka) {
+        showMessage(
+            'Tanggal penutupan tidak boleh sebelum tanggal pembukaan.'
+        );
+        return;
+    }
+
+    if (tanggalTutup < getJakartaDateString()) {
+        showMessage(
+            'Tanggal penutupan tidak boleh berada di masa lalu.'
+        );
+        return;
+    }
+
+    const confirmation = confirm(
+        `Buka periode "${namaPeriode}"?\n\n` +
+        `Tanggal pembukaan: ${tanggalBuka}\n` +
+        `Tanggal penutupan: ${tanggalTutup}\n\n` +
+        `Periode ini berlaku untuk seluruh mahasiswa SIANTARA.`
+    );
+
+    if (!confirmation) return;
+
+    button.disabled = true;
+    button.textContent = 'Membuka Periode...';
+
+    try {
+        const { data, error } = await supabase.rpc(
+            'buka_periode_pendaftaran_semester_antara',
+            {
+                p_tanggal_buka: tanggalBuka,
+                p_tanggal_tutup: tanggalTutup,
+                p_nama_periode: namaPeriode
+            }
+        );
+
+        if (error) throw error;
+
+        if (!data) {
+            throw new Error(
+                'Database tidak mengembalikan ID periode.'
+            );
+        }
+
+        await loadRegistrationPeriods();
+
+        form.reset();
+
+        $('registrationPeriodName').value =
+            'Pendaftaran Semester Antara';
+
+        setupRegistrationDateInputs();
+
+        showMessage(
+            'Periode pendaftaran berhasil dibuat.'
+        );
+
+    } catch (error) {
+        console.error(
+            'Gagal membuka periode pendaftaran:',
+            error
+        );
+
+        showMessage(
+            error.message ||
+            'Gagal membuka periode pendaftaran.'
+        );
+
+    } finally {
+        button.disabled = false;
+        button.textContent = 'Buka Periode Pendaftaran';
+    }
+}
 
 // =====================================================
 // FORMAT RUPIAH
@@ -1814,6 +2106,7 @@ function renderAll() {
     renderApproval();
     renderVoting();
     renderLecturers();
+    renderRegistrationPeriods();
     renderPayments();
 }
 
@@ -2144,7 +2437,8 @@ async function loadStaffDashboard() {
         ['Mata Kuliah', loadCourses],
         ['Dosen', loadLecturers],
         ['Voting', loadVoting],
-        ['Pembayaran', loadPayments]
+        ['Pembayaran', loadPayments],
+        ['Periode Pendaftaran', loadRegistrationPeriods]
     ];
 
     const results = await Promise.allSettled(
@@ -2175,6 +2469,9 @@ async function loadStaffDashboard() {
                 allInvoices = [];
                 allPayments = [];
                 allInvoiceDetails = [];
+            }
+            if (index === 6) {
+                allRegistrationPeriods = [];
             }
         }
     });
@@ -2427,6 +2724,50 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
     });
+
+    // =====================================================
+    // EVENT PERIODE PENDAFTARAN
+    // =====================================================
+
+    setupRegistrationDateInputs();
+
+    $('registrationPeriodForm')?.addEventListener(
+        'submit',
+        openRegistrationPeriod
+    );
+
+    $('refreshRegistrationPeriod')?.addEventListener(
+        'click',
+        async () => {
+            const button = $('refreshRegistrationPeriod');
+
+            button.disabled = true;
+            button.textContent = 'Memuat...';
+
+            try {
+                await loadRegistrationPeriods();
+
+                showMessage(
+                    'Status periode pendaftaran berhasil diperbarui.'
+                );
+
+            } catch (error) {
+                console.error(
+                    'Gagal memuat periode pendaftaran:',
+                    error
+                );
+
+                showMessage(
+                    error.message ||
+                    'Gagal memuat periode pendaftaran.'
+                );
+
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Refresh';
+            }
+        }
+    );
 
     // Ambil semua data dashboard
     await loadStaffDashboard();
