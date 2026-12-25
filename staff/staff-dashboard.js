@@ -36,7 +36,8 @@ let allLecturers = [];
 let allVoting = [];
 let allVotes = [];
 let allSchedules = [];
-let allSchedules = [];
+let allRegistrationPeriods = [];
+
 // DATA PEMBAYARAN
 let allInvoices = [];
 let allPayments = [];
@@ -251,19 +252,35 @@ async function loadCourses() {
 // Tabel: profil_pengguna
 // =====================================================
 
+
 async function loadLecturers() {
+    console.log('Memulai pengambilan data dosen...');
+
     const { data, error } = await supabase
         .from('profil_pengguna')
-        .select('*')
-        .ilike('role', 'dosen')
+        .select('id, nama, role')
+        .eq('role', 'Dosen')
         .order('nama', {
             ascending: true
         });
 
-    if (error) throw error;
+    if (error) {
+        console.error('Gagal mengambil data dosen:', error);
+        allLecturers = [];
+        throw error;
+    }
 
-    allLecturers = data || [];
+    allLecturers = (data || []).filter(lecturer =>
+        lecturer.id && lecturer.nama
+    );
+
+    console.log('Jumlah dosen ditemukan:', allLecturers.length);
+    console.table(allLecturers);
+
+    renderScheduleOptions();
 }
+
+
 
 // =====================================================
 // AMBIL DATA VOTING
@@ -351,20 +368,70 @@ async function loadRegistrationPeriods() {
 // =====================================================
 // RENDER STATUS DAN RIWAYAT PERIODE
 // =====================================================
+function getEffectiveRegistrationStatus(period) {
+    const now = Date.now();
+
+    const startValue =
+        period.tanggal_buka || period.dibuka_at;
+
+    const endValue =
+        period.tanggal_tutup || period.ditutup_at;
+
+    if (!startValue || !endValue) {
+        return period.status || 'Ditutup';
+    }
+
+    function parseJakartaDate(value, isEnd = false) {
+        const dateString = String(value);
+
+        // Jika menggunakan kolom DATE,
+        // periode berlaku sepanjang hari di Jakarta.
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+            return new Date(
+                `${dateString}T${isEnd
+                    ? '23:59:59.999'
+                    : '00:00:00'
+                }+07:00`
+            ).getTime();
+        }
+
+        return Date.parse(dateString);
+    }
+
+    const start = parseJakartaDate(startValue);
+    const end = parseJakartaDate(endValue, true);
+
+    if (
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        end < start
+    ) {
+        return 'Ditutup';
+    }
+
+    if (now < start) return 'Terjadwal';
+
+    if (now > end) return 'Ditutup';
+
+    return 'Dibuka';
+}
 
 function renderRegistrationPeriods() {
     const statusContainer = $('registrationPeriodStatus');
     const historyBody = $('registrationPeriodsBody');
 
-    const currentPeriod = allRegistrationPeriods.find(period =>
-        ['Dibuka', 'Terjadwal'].includes(period.status)
+    const currentPeriod = allRegistrationPeriods.find(
+        period =>
+            getEffectiveRegistrationStatus(period) === 'Dibuka'
     );
 
     if (statusContainer) {
         if (currentPeriod) {
+            const currentStatus =
+                getEffectiveRegistrationStatus(currentPeriod);
             let statusClass = 'ready';
 
-            if (currentPeriod.status === 'Dibuka') {
+            if (currentStatus === 'Dibuka') {
                 statusClass = 'approved';
             }
 
@@ -377,7 +444,7 @@ function renderRegistrationPeriods() {
                         </h3>
 
                         <span class="status ${statusClass}">
-                            ${escapeHTML(currentPeriod.status)}
+                            ${escapeHTML(currentStatus)}
                         </span>
                     </div>
 
@@ -397,7 +464,7 @@ function renderRegistrationPeriods() {
 
                     <p class="sub">
                         ${
-                            currentPeriod.status === 'Dibuka'
+                            currentStatus === 'Dibuka'
                                 ? 'Pendaftaran sedang dibuka untuk mahasiswa.'
                                 : 'Periode sudah dijadwalkan dan akan dibuka otomatis pada tanggal yang ditentukan.'
                         }
@@ -427,6 +494,8 @@ function renderRegistrationPeriods() {
         }
 
         historyBody.innerHTML = allRegistrationPeriods.map(period => {
+            const effectiveStatus =
+                getEffectiveRegistrationStatus(period);
             let statusClass = 'pending';
 
             if (period.status === 'Dibuka') {
@@ -1383,41 +1452,61 @@ function renderApproval() {
         return;
     }
 
-    body.innerHTML = pending.map(request => `
-        <tr>
-            <td>
-                <strong>${escapeHTML(request.nama_mahasiswa)}</strong>
-                <small>${escapeHTML(request.nim)}</small>
-            </td>
+    body.innerHTML = pending.map(request => {
+        const juniorFallback =
+            request.jenis_pengajuan === 'Mengulang' &&
+            request.jalur_pelaksanaan === 'Pembentukan Kelas Baru' &&
+            request.batas_voting_at &&
+            new Date(request.batas_voting_at) <= new Date() &&
+            (request.catatan_status || '')
+                .includes('Belum ditemukan kelas junior');
 
-            <td>
-                ${escapeHTML(request.nama_mk)}
-                <small>${escapeHTML(request.kode_mk)}</small>
-            </td>
+        const stage = juniorFallback
+            ? 'Penempatan'
+            : 'Pengajuan';
 
-            <td>${escapeHTML(request.jenis_pengajuan)}</td>
+        const actionLabel = juniorFallback
+            ? 'Pilih Kelas Junior'
+            : 'Lanjutkan ke Voting';
 
-            <td>${statusBadge(request.status)}</td>
+        return `
+            <tr>
+                <td>
+                    <strong>${escapeHTML(request.nama_mahasiswa)}</strong>
+                    <small>${escapeHTML(request.nim)}</small>
+                </td>
 
-            <td>
-                <button
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    data-approval-action="Disetujui"
-                    data-request-id="${escapeHTML(request.id)}">
-                    Lanjutkan ke Voting
-                </button>
+                <td>
+                    ${escapeHTML(request.nama_mk)}
+                    <small>${escapeHTML(request.kode_mk)}</small>
+                </td>
 
-                <button
-                    type="button"
-                    class="btn btn-outline btn-sm"
-                    data-approval-action="Ditolak"
-                    data-request-id="${escapeHTML(request.id)}">
-                    Tolak
-                </button>
-            </td>
-        </tr>
-    `).join('');
+                <td>${escapeHTML(request.jenis_pengajuan)}</td>
+
+                <td>${statusBadge(request.status)}</td>
+
+                <td>
+                    <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        data-approval-action="Disetujui"
+                        data-approval-stage="${stage}"
+                        data-request-id="${escapeHTML(request.id)}">
+                        ${actionLabel}
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        data-approval-action="Ditolak"
+                        data-approval-stage="${stage}"
+                        data-request-id="${escapeHTML(request.id)}">
+                        Tolak
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
 }
 
 // =====================================================
@@ -1640,6 +1729,8 @@ function getApprovedCourses() {
 // MEMUAT PILIHAN MATA KULIAH DAN DOSEN
 // =====================================================
 
+
+
 function renderScheduleOptions() {
     const courseSelect = $('scheduleCourse');
     const lecturerSelect = $('scheduleLecturer');
@@ -1649,7 +1740,24 @@ function renderScheduleOptions() {
     const selectedCourse = courseSelect.value;
     const selectedLecturer = lecturerSelect.value;
 
-    const courses = getApprovedCourses();
+    // Gabungkan mata kuliah disetujui dan yang sudah dijadwalkan.
+    const courseMap = new Map();
+
+    [...getApprovedCourses(), ...allSchedules].forEach(course => {
+        if (!course.kode_mk) return;
+
+        const key = [
+            course.kode_mk,
+            course.tahun_akademik || '',
+            course.semester_akademik || ''
+        ].join('|');
+
+        if (!courseMap.has(key)) {
+            courseMap.set(key, course);
+        }
+    });
+
+    const courses = Array.from(courseMap.values());
 
     courseSelect.innerHTML = `
         <option value="">Pilih Mata Kuliah</option>
@@ -1661,9 +1769,7 @@ function renderScheduleOptions() {
             });
 
             return `
-                <option
-                    value="${escapeHTML(value)}"
-                    ${value === selectedCourse ? 'selected' : ''}>
+                <option value="${escapeHTML(value)}">
                     ${escapeHTML(course.nama_mk)}
                     (${escapeHTML(course.kode_mk)})
                     - ${escapeHTML(course.tahun_akademik || '-')}
@@ -1673,17 +1779,26 @@ function renderScheduleOptions() {
         }).join('')}
     `;
 
+    if (selectedCourse) {
+        courseSelect.value = selectedCourse;
+    }
+
+    // Tampilkan dosen dari tabel profil_pengguna.
     lecturerSelect.innerHTML = `
-        <option value="">Pilih Dosen</option>
+        <option value="">Pilih Dosen Pengampu</option>
         ${allLecturers.map(lecturer => `
-            <option
-                value="${escapeHTML(lecturer.id)}"
-                ${String(lecturer.id) === selectedLecturer ? 'selected' : ''}>
+            <option value="${escapeHTML(lecturer.id)}">
                 ${escapeHTML(lecturer.nama)}
             </option>
         `).join('')}
     `;
+
+    if (selectedLecturer) {
+        lecturerSelect.value = selectedLecturer;
+    }
 }
+
+
 
 // =====================================================
 // OTOMATIS MENGISI TAHUN DAN SEMESTER
@@ -1830,7 +1945,9 @@ function resetScheduleForm() {
 // EDIT JADWAL
 // =====================================================
 
-function editSchedule(scheduleId) {
+
+
+async function editSchedule(scheduleId) {
     const schedule = allSchedules.find(item =>
         String(item.id) === String(scheduleId)
     );
@@ -1840,56 +1957,70 @@ function editSchedule(scheduleId) {
         return;
     }
 
-    const course = getApprovedCourses().find(item =>
-        item.kode_mk === schedule.kode_mk &&
-        item.tahun_akademik === schedule.tahun_akademik &&
-        item.semester_akademik === schedule.semester_akademik
-    );
+    try {
+        // Pastikan data dosen sudah tersedia.
+        if (!allLecturers.length) {
+            await loadLecturers();
+        }
 
-    if (!course) {
-        showMessage(
-            'Mata kuliah ini tidak lagi ditemukan pada daftar persetujuan.'
-        );
-        return;
+        renderScheduleOptions();
+
+        $('scheduleId').value = schedule.id;
+
+        $('scheduleCourse').value = JSON.stringify({
+            kode_mk: schedule.kode_mk,
+            tahun_akademik: schedule.tahun_akademik || '',
+            semester_akademik: schedule.semester_akademik || ''
+        });
+
+        updateScheduleCourseInfo();
+
+        $('scheduleClass').value = schedule.kelas || '';
+        $('scheduleDay').value = schedule.hari || '';
+
+        const lecturerSelect = $('scheduleLecturer');
+
+        // Jika dosen lama tidak ada di daftar hasil query,
+        // tetap tampilkan nama dosen yang tersimpan pada jadwal.
+        if (
+            schedule.dosen_id &&
+            !allLecturers.some(item =>
+                String(item.id) === String(schedule.dosen_id)
+            )
+        ) {
+            const option = document.createElement('option');
+
+            option.value = schedule.dosen_id;
+            option.textContent =
+                schedule.nama_dosen || 'Dosen tersimpan';
+
+            lecturerSelect.appendChild(option);
+        }
+
+        lecturerSelect.value = schedule.dosen_id || '';
+
+        $('scheduleStart').value =
+            String(schedule.jam_mulai || '').substring(0, 5);
+
+        $('scheduleEnd').value =
+            String(schedule.jam_selesai || '').substring(0, 5);
+
+        $('scheduleBuilding').value = schedule.gedung || '';
+        $('scheduleRoom').value = schedule.ruangan || '';
+
+        $('scheduleFormTitle').textContent = 'Edit Jadwal Kelas';
+        $('saveScheduleButton').textContent = 'Simpan Perubahan';
+        $('cancelScheduleEdit').hidden = false;
+
+        $('scheduleForm').scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+        });
+
+    } catch (error) {
+        console.error('Gagal membuka formulir edit jadwal:', error);
+        showMessage('Gagal memuat daftar dosen. Periksa data dosen dan kebijakan RLS.');
     }
-
-    renderScheduleOptions();
-
-    $('scheduleId').value = schedule.id;
-
-    $('scheduleCourse').value = JSON.stringify({
-        kode_mk: schedule.kode_mk,
-        tahun_akademik: schedule.tahun_akademik,
-        semester_akademik: schedule.semester_akademik
-    });
-
-    updateScheduleCourseInfo();
-
-    $('scheduleClass').value = schedule.kelas;
-    $('scheduleDay').value = schedule.hari;
-    $('scheduleLecturer').value = schedule.dosen_id || '';
-
-    $('scheduleStart').value =
-        String(schedule.jam_mulai).substring(0, 5);
-
-    $('scheduleEnd').value =
-        String(schedule.jam_selesai).substring(0, 5);
-
-    $('scheduleBuilding').value = schedule.gedung;
-    $('scheduleRoom').value = schedule.ruangan;
-
-    $('scheduleFormTitle').textContent =
-        'Edit Jadwal Kelas';
-
-    $('saveScheduleButton').textContent =
-        'Simpan Perubahan';
-
-    $('cancelScheduleEdit').hidden = false;
-
-    document.getElementById('scheduleForm').scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-    });
 }
 
 
@@ -1897,44 +2028,70 @@ function editSchedule(scheduleId) {
 // VALIDASI BENTROK JADWAL DAN RUANGAN
 // =====================================================
 
+
 function checkScheduleConflict(formData, currentId = '') {
     const start = formData.jam_mulai;
     const end = formData.jam_selesai;
 
     return allSchedules.find(schedule => {
+        // Abaikan jadwal yang sedang diedit.
         if (String(schedule.id) === String(currentId)) {
             return false;
         }
 
-        const sameDay =
-            schedule.hari === formData.hari;
+        // Hanya periksa jadwal pada tahun dan semester yang sama.
+        const sameAcademicPeriod =
+            String(schedule.tahun_akademik) ===
+                String(formData.tahun_akademik) &&
+            String(schedule.semester_akademik) ===
+                String(formData.semester_akademik);
+
+        if (!sameAcademicPeriod) return false;
+
+        const sameDay = schedule.hari === formData.hari;
+
+        if (!sameDay) return false;
+
+        const oldStart = String(schedule.jam_mulai).substring(0, 5);
+        const oldEnd = String(schedule.jam_selesai).substring(0, 5);
+
+        const overlap = start < oldEnd && end > oldStart;
+
+        if (!overlap) return false;
 
         const sameRoom =
             normalize(schedule.gedung) === normalize(formData.gedung) &&
             normalize(schedule.ruangan) === normalize(formData.ruangan);
-
-        const oldStart =
-            String(schedule.jam_mulai).substring(0, 5);
-
-        const oldEnd =
-            String(schedule.jam_selesai).substring(0, 5);
-
-        const overlap =
-            start < oldEnd && end > oldStart;
 
         const sameLecturer =
             formData.dosen_id &&
             schedule.dosen_id &&
             String(schedule.dosen_id) === String(formData.dosen_id);
 
-        return sameDay && overlap && (sameRoom || sameLecturer);
+        if (sameRoom) {
+            return {
+                schedule,
+                type: 'room'
+            };
+        }
+
+        if (sameLecturer) {
+            return {
+                schedule,
+                type: 'lecturer'
+            };
+        }
+
+        return false;
     });
 }
+
 
 
 // =====================================================
 // SIMPAN JADWAL KE SUPABASE
 // =====================================================
+
 
 async function saveSchedule(event) {
     event.preventDefault();
@@ -1956,21 +2113,45 @@ async function saveSchedule(event) {
         return;
     }
 
+    // Cari mata kuliah yang sudah disetujui.
     const approvedCourse = getApprovedCourses().find(course =>
-        course.kode_mk === selectedCourse.kode_mk &&
-        course.tahun_akademik === selectedCourse.tahun_akademik &&
-        course.semester_akademik === selectedCourse.semester_akademik
+        String(course.kode_mk) === String(selectedCourse.kode_mk) &&
+        String(course.tahun_akademik) === String(selectedCourse.tahun_akademik) &&
+        String(course.semester_akademik) === String(selectedCourse.semester_akademik)
     );
 
-    if (!approvedCourse) {
+    // Jika sedang mengedit, ambil data jadwal sebelumnya.
+    const existingSchedule = scheduleId
+        ? allSchedules.find(item =>
+            String(item.id) === String(scheduleId)
+        )
+        : null;
+
+    if (scheduleId && !existingSchedule) {
+        showMessage('Jadwal yang akan diedit tidak ditemukan.');
+        return;
+    }
+
+    // Jadwal baru wajib menggunakan mata kuliah disetujui.
+    // Jadwal lama tetap boleh diedit jika mata kuliahnya
+    // tidak lagi muncul pada daftar persetujuan.
+    const sameExistingCourse =
+        existingSchedule &&
+        String(existingSchedule.kode_mk) === String(selectedCourse.kode_mk) &&
+        String(existingSchedule.tahun_akademik) === String(selectedCourse.tahun_akademik) &&
+        String(existingSchedule.semester_akademik) === String(selectedCourse.semester_akademik);
+
+    if (!approvedCourse && !sameExistingCourse) {
         showMessage('Mata kuliah belum disetujui.');
         return;
     }
 
+    const courseData = approvedCourse || existingSchedule;
+
     const start = $('scheduleStart').value;
     const end = $('scheduleEnd').value;
 
-    if (end <= start) {
+    if (!start || !end || end <= start) {
         showMessage('Jam selesai harus setelah jam mulai.');
         return;
     }
@@ -1979,39 +2160,53 @@ async function saveSchedule(event) {
         String(lecturer.id) === String($('scheduleLecturer').value)
     );
 
+    if (!selectedLecturer) {
+        showMessage('Pilih dosen pengampu terlebih dahulu.');
+        return;
+    }
+
     const formData = {
-        kode_mk: approvedCourse.kode_mk,
-        nama_mk: approvedCourse.nama_mk,
-        tahun_akademik: approvedCourse.tahun_akademik,
-        semester_akademik: approvedCourse.semester_akademik,
+        kode_mk: courseData.kode_mk,
+        nama_mk: courseData.nama_mk,
+        tahun_akademik: courseData.tahun_akademik,
+        semester_akademik: courseData.semester_akademik,
         kelas: $('scheduleClass').value.trim(),
         hari: $('scheduleDay').value,
         jam_mulai: start,
         jam_selesai: end,
         gedung: $('scheduleBuilding').value.trim(),
         ruangan: $('scheduleRoom').value.trim(),
-        dosen_id: selectedLecturer?.id || null,
-        nama_dosen: selectedLecturer?.nama || null
+        dosen_id: selectedLecturer.id,
+        nama_dosen: selectedLecturer.nama
     };
 
     if (
         !formData.kelas ||
+        !formData.hari ||
         !formData.gedung ||
         !formData.ruangan
     ) {
-        showMessage('Semua informasi wajib diisi.');
+        showMessage('Semua informasi jadwal wajib diisi.');
         return;
     }
 
+    // Periksa bentrok ruangan dan dosen.
     const conflict = checkScheduleConflict(
         formData,
         scheduleId
     );
 
     if (conflict) {
-        showMessage(
-            `Ruangan ${conflict.ruangan} di ${conflict.gedung} sudah digunakan pada waktu tersebut.`
-        );
+        if (conflict.type === 'room') {
+            showMessage(
+                `Ruangan ${conflict.schedule.ruangan} di ${conflict.schedule.gedung} sudah digunakan pada waktu tersebut.`
+            );
+        } else {
+            showMessage(
+                `Dosen ${conflict.schedule.nama_dosen || 'tersebut'} sudah memiliki jadwal pada waktu tersebut.`
+            );
+        }
+
         return;
     }
 
@@ -2073,7 +2268,7 @@ async function saveSchedule(event) {
 
         if (error.code === '23505') {
             showMessage(
-                'Kelas tersebut sudah memiliki jadwal. Gunakan fitur Edit.'
+                'Jadwal dengan data tersebut sudah tersedia.'
             );
         } else {
             showMessage(
@@ -2084,13 +2279,12 @@ async function saveSchedule(event) {
     } finally {
         button.disabled = false;
 
-        if (button.textContent === 'Menyimpan...') {
-            button.textContent = scheduleId
-                ? 'Simpan Perubahan'
-                : 'Simpan Jadwal';
-        }
+        button.textContent = scheduleId
+            ? 'Simpan Perubahan'
+            : 'Simpan Jadwal';
     }
 }
+
 
 
 // =====================================================
@@ -2315,7 +2509,244 @@ async function chooseScheduleClass(request) {
     });
 }
 
-async function updateApproval(requestId, newStatus) {
+async function chooseJuniorScheduleClass(request) {
+    // Ambil seluruh pemilih pengajuan.
+    const { data: votes, error: voteError } = await supabase
+        .from('voting')
+        .select('nim')
+        .eq('pengajuan_id', request.id);
+
+    if (voteError) throw voteError;
+
+    const participantNims = [
+        ...new Set([
+            request.nim,
+            ...(votes || []).map(v => v.nim)
+        ])
+    ];
+
+    // Cari semester seluruh peserta.
+    const { data: students, error: studentError } = await supabase
+        .from('mahasiswa')
+        .select('nim, semester')
+        .in('nim', participantNims);
+
+    if (studentError) throw studentError;
+
+    if (!students || students.length !== participantNims.length) {
+        throw new Error(
+            'Data akademik salah satu peserta belum ditemukan.'
+        );
+    }
+
+    const minSemester = Math.min(
+        ...students.map(s => Number(s.semester))
+    );
+
+    // Ambil jadwal Semester Antara untuk mata kuliah tersebut.
+    const { data: schedules, error: scheduleError } = await supabase
+        .from('jadwal_kelas')
+        .select(`
+            id,
+            kode_mk,
+            nama_mk,
+            kelas,
+            hari,
+            jam_mulai,
+            jam_selesai,
+            gedung,
+            ruangan,
+            nama_dosen,
+            tahun_akademik,
+            semester_akademik
+        `)
+        .eq('kode_mk', request.kode_mk)
+        .eq('tahun_akademik', request.tahun_akademik)
+        .eq('semester_akademik', 'Semester Antara');
+
+    if (scheduleError) throw scheduleError;
+
+    if (!schedules || !schedules.length) {
+        throw new Error('Tidak ditemukan jadwal kelas Semester Antara.');
+    }
+
+    const { data: classes, error: classError } = await supabase
+        .from('kelas_kuliah')
+        .select('kode_mk, kelas, semester, kuota')
+        .eq('kode_mk', request.kode_mk);
+
+    if (classError) throw classError;
+
+    const scheduleIds = schedules.map(s => s.id);
+
+    const { data: enrolled, error: enrolledError } = await supabase
+        .from('peserta_kelas')
+        .select('jadwal_kelas_id, nim')
+        .in('jadwal_kelas_id', scheduleIds)
+        .eq('status', 'Terdaftar');
+
+    if (enrolledError) throw enrolledError;
+
+    // Saring kelas junior yang benar-benar memiliki kursi cukup.
+    const availableClasses = schedules
+        .map(schedule => {
+            const classData = (classes || []).find(k =>
+                k.kode_mk === schedule.kode_mk &&
+                k.kelas === schedule.kelas
+            );
+
+            if (!classData) return null;
+
+            if (Number(classData.semester) >= minSemester) {
+                return null;
+            }
+
+            const currentStudents = (enrolled || []).filter(p =>
+                p.jadwal_kelas_id === schedule.id
+            );
+
+            const enrolledNims = new Set(
+                currentStudents.map(p => p.nim)
+            );
+
+            const studentsToAdd = participantNims.filter(nim =>
+                !enrolledNims.has(nim)
+            ).length;
+
+            const remainingSeats =
+                Number(classData.kuota || 0) -
+                currentStudents.length;
+
+            if (remainingSeats < studentsToAdd) {
+                return null;
+            }
+
+            return {
+                ...schedule,
+                semesterKurikulum: Number(classData.semester),
+                remainingSeats,
+                studentsToAdd
+            };
+        })
+        .filter(Boolean);
+
+    if (!availableClasses.length) {
+        throw new Error(
+            'Tidak ditemukan kelas junior yang memiliki kuota cukup.'
+        );
+    }
+
+    // Tampilkan pilihan kepada Staff.
+    return new Promise(resolve => {
+        const dialog = document.createElement('dialog');
+
+        dialog.style.cssText = `
+            width: min(540px, 92%);
+            max-height: 85vh;
+            overflow-y: auto;
+            border: none;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.2);
+        `;
+
+        const options = availableClasses.map(schedule => `
+            <option value="${escapeHTML(schedule.kelas)}">
+                ${escapeHTML(schedule.kelas)}
+                | Semester ${schedule.semesterKurikulum}
+                | Sisa ${schedule.remainingSeats} kursi
+                | ${escapeHTML(schedule.hari)}
+                | ${escapeHTML(schedule.ruangan)}
+            </option>
+        `).join('');
+
+        dialog.innerHTML = `
+            <form method="dialog">
+                <h3>Pilih Kelas Junior</h3>
+
+                <p>
+                    Mata Kuliah:
+                    <strong>${escapeHTML(request.nama_mk)}</strong>
+                </p>
+
+                <p>
+                    Jumlah peserta:
+                    <strong>${participantNims.length} mahasiswa</strong>
+                </p>
+
+                <label for="juniorClass">
+                    Kelas tujuan
+                </label>
+
+                <select
+                    id="juniorClass"
+                    required
+                    style="width:100%;padding:12px;margin-top:8px">
+                    <option value="">Pilih kelas</option>
+                    ${options}
+                </select>
+
+                <div style="
+                    display:flex;
+                    justify-content:flex-end;
+                    gap:10px;
+                    margin-top:20px">
+
+                    <button
+                        type="button"
+                        class="btn btn-outline"
+                        id="cancelJuniorClass">
+                        Batal
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        value="confirm">
+                        Gunakan Kelas
+                    </button>
+                </div>
+            </form>
+        `;
+
+        document.body.appendChild(dialog);
+
+        const select = dialog.querySelector('#juniorClass');
+
+        dialog.querySelector('form').addEventListener(
+            'submit',
+            event => {
+                if (!select.value) {
+                    event.preventDefault();
+                    select.reportValidity();
+                }
+            }
+        );
+
+        dialog.querySelector('#cancelJuniorClass')
+            .addEventListener('click', () => {
+                dialog.close('cancel');
+            });
+
+        dialog.addEventListener('close', () => {
+            const result =
+                dialog.returnValue === 'confirm'
+                    ? select.value
+                    : null;
+
+            dialog.remove();
+            resolve(result);
+        }, { once: true });
+
+        dialog.showModal();
+    });
+}
+
+async function updateApproval(
+    requestId,
+    newStatus,
+    stageOverride = null
+) {
 
     if (!['Disetujui', 'Ditolak'].includes(newStatus)) {
         return;
@@ -2334,14 +2765,16 @@ async function updateApproval(requestId, newStatus) {
 
     let tahap;
 
-    if (currentStatus === 'menunggu review') {
+    if (stageOverride === 'Penempatan') {
+        tahap = 'Penempatan';
+    } else if (stageOverride === 'Voting') {
+        tahap = 'Voting';
+    } else if (currentStatus === 'menunggu review') {
         tahap = 'Pengajuan';
     } else if (currentStatus === 'ready for approval') {
         tahap = 'Voting';
     } else {
-        showMessage(
-            'Status pengajuan tidak dapat diproses.'
-        );
+        showMessage('Status pengajuan tidak dapat diproses.');
         return;
     }
 
@@ -2350,13 +2783,17 @@ async function updateApproval(requestId, newStatus) {
     try {
 
         // Pilih kelas saat menyetujui hasil voting.
-        if (
-            newStatus === 'Disetujui' &&
-            tahap === 'Voting'
-        ) {
-            selectedClass = await chooseScheduleClass(request);
+        if (newStatus === 'Disetujui') {
+            if (tahap === 'Voting') {
+                selectedClass = await chooseScheduleClass(request);
+            } else if (tahap === 'Penempatan') {
+                selectedClass = await chooseJuniorScheduleClass(request);
+            }
 
-            if (!selectedClass) {
+            if (
+                (tahap === 'Voting' || tahap === 'Penempatan') &&
+                !selectedClass
+            ) {
                 showMessage('Pemilihan kelas dibatalkan.');
                 return;
             }
@@ -2370,6 +2807,19 @@ async function updateApproval(requestId, newStatus) {
         } else if (tahap === 'Pengajuan') {
             confirmationText =
                 `Lanjutkan pengajuan ${request.nama_mahasiswa} ke tahap voting?`;
+        } else {
+            confirmationText =
+                `Setujui pengajuan ${request.nama_mahasiswa} dan tempatkan pada kelas ${selectedClass}?`;
+        }
+
+        if (newStatus === 'Ditolak') {
+            confirmationText =
+                `Yakin ingin menolak pengajuan ${request.nama_mahasiswa}?`;
+
+        } else if (tahap === 'Pengajuan') {
+            confirmationText =
+                `Lanjutkan pengajuan ${request.nama_mahasiswa} ke tahap voting?`;
+
         } else {
             confirmationText =
                 `Setujui pengajuan ${request.nama_mahasiswa} dan tempatkan pada kelas ${selectedClass}?`;
@@ -2389,6 +2839,25 @@ async function updateApproval(requestId, newStatus) {
         );
 
         if (error) throw error;
+
+        if (newStatus === 'Disetujui' && tahap === 'Penempatan') {
+            showMessage(
+                `Peserta berhasil ditempatkan ke kelas junior ${selectedClass}.`
+            );
+
+        } else if (newStatus === 'Disetujui' && tahap === 'Voting') {
+            showMessage(
+                `Pengajuan disetujui. Mahasiswa ditempatkan di kelas ${selectedClass}.`
+            );
+
+        } else if (newStatus === 'Disetujui' && tahap === 'Pengajuan') {
+            showMessage(
+                'Pengajuan berhasil dilanjutkan ke tahap voting.'
+            );
+
+        } else {
+            showMessage('Pengajuan berhasil ditolak.');
+        }
 
         // Muat ulang data setelah keputusan berhasil.
         await loadStaffDashboard();
@@ -2503,6 +2972,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         students: 'Data Mahasiswa',
         courses: 'Mata Kuliah',
         semester: 'Semester & SKS',
+        registration: 'Periode Pendaftaran',
         requests: 'Semua Pengajuan',
         voting: 'Voting Kelas',
         approval: 'Persetujuan Pengajuan',
@@ -2595,7 +3065,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         updateApproval(
             button.dataset.requestId,
-            button.dataset.approvalAction
+            button.dataset.approvalAction,
+            button.dataset.approvalStage
         ).finally(() => {
             button.disabled = false;
         });
