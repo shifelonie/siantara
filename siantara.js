@@ -45,6 +45,10 @@ let votingLoadError = null;
 let adminRequests = [];
 let adminRequestsLoaded = false;
 let adminRequestsError = null;
+// PERIODE PENDAFTARAN MAHASISWA
+let registrationPeriod = null;
+let registrationPeriodLoaded = false;
+let registrationPeriodError = null;
 
 // =============================================
 // HELPER
@@ -768,6 +772,10 @@ async function setActiveProfile(newProfile, userId = null) {
 
     await loadMyRequests();
 
+    if (currentRole === 'student') {
+        await loadRegistrationPeriod();
+    }
+
     if (currentRole === 'staff') {
         await loadAdminRequests();
     }
@@ -1229,6 +1237,186 @@ function renderDashboardCourses() {
     `).join('');
 }
 
+// =====================================================
+// PERIODE PENDAFTARAN SEMESTER ANTARA - MAHASISWA
+// =====================================================
+
+function getEffectiveRegistrationStatus(period) {
+    if (!period) return 'Belum Dijadwalkan';
+
+    const start = Date.parse(period.dibuka_at);
+    const end = Date.parse(period.ditutup_at);
+    const now = Date.now();
+
+    if (!Number.isFinite(start) || !Number.isFinite(end)) {
+        return period.status || 'Tidak Diketahui';
+    }
+
+    if (now < start) return 'Terjadwal';
+    if (now >= end) return 'Ditutup';
+
+    return 'Dibuka';
+}
+
+
+function renderRegistrationPeriod() {
+    const containers = [
+        $('registrationPeriodStatusDashboard'),
+        $('registrationPeriodStatusRequests')
+    ].filter(Boolean);
+
+    if (!containers.length) return;
+
+    let html = '';
+
+    if (registrationPeriodError) {
+        html = `
+            <div class="empty">
+                Informasi periode belum dapat dimuat.
+                Silakan muat ulang halaman.
+            </div>
+        `;
+    } else if (!registrationPeriodLoaded) {
+        html = `
+            <div class="empty">
+                Memuat informasi periode pendaftaran...
+            </div>
+        `;
+    } else if (!registrationPeriod) {
+        html = `
+            <div class="panel-head">
+                <div>
+                    <h3>Periode Pengajuan Semester Antara</h3>
+                    <p class="muted">
+                        Informasi pembukaan dan penutupan pengajuan.
+                    </p>
+                </div>
+                <span class="status pending">
+                    Belum Dijadwalkan
+                </span>
+            </div>
+
+            <p class="muted">
+                Belum ada periode pendaftaran yang sedang aktif
+                atau terjadwal. Silakan periksa kembali halaman ini.
+            </p>
+        `;
+    } else {
+        const status = getEffectiveRegistrationStatus(
+            registrationPeriod
+        );
+
+        const statusClass =
+            status === 'Dibuka'
+                ? 'approved'
+                : status === 'Terjadwal'
+                    ? 'ready'
+                    : 'rejected';
+
+        let description = '';
+
+        if (status === 'Dibuka') {
+            description =
+                'Pendaftaran sedang dibuka. Anda dapat mengajukan mata kuliah selama periode berlangsung.';
+        } else if (status === 'Terjadwal') {
+            description =
+                'Pendaftaran belum dibuka. Silakan mengajukan mata kuliah mulai tanggal yang telah ditentukan.';
+        } else {
+            description =
+                'Periode pendaftaran telah berakhir. Pengajuan baru tidak dapat dikirim.';
+        }
+
+        html = `
+            <div class="panel-head">
+                <div>
+                    <h3>
+                        ${escapeHTML(
+                            registrationPeriod.nama_periode ||
+                            'Periode Pengajuan Semester Antara'
+                        )}
+                    </h3>
+                    <p class="muted">
+                        Informasi jadwal pengajuan Semester Antara.
+                    </p>
+                </div>
+
+                <span class="status ${statusClass}">
+                    ${escapeHTML(status)}
+                </span>
+            </div>
+
+            <div style="
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 12px;
+                margin-top: 16px;
+            ">
+                <div class="notice">
+                    <small>Tanggal Pembukaan</small>
+                    <h3>
+                        ${formatDate(registrationPeriod.tanggal_buka)}
+                    </h3>
+                </div>
+
+                <div class="notice">
+                    <small>Tanggal Penutupan</small>
+                    <h3>
+                        ${formatDate(registrationPeriod.tanggal_tutup)}
+                    </h3>
+                </div>
+            </div>
+
+            <p class="muted" style="margin-top: 16px;">
+                ${description}
+            </p>
+        `;
+    }
+
+    containers.forEach(container => {
+        container.innerHTML = html;
+    });
+}
+
+
+async function loadRegistrationPeriod() {
+    registrationPeriodError = null;
+
+    try {
+        const { data, error } = await supabase
+            .from('periode_pendaftaran_semester_antara')
+            .select(`
+                id,
+                nama_periode,
+                tanggal_buka,
+                tanggal_tutup,
+                dibuka_at,
+                ditutup_at,
+                status
+            `)
+            .order('dibuka_at', {
+                ascending: false
+            })
+            .limit(1);
+
+        if (error) throw error;
+
+        registrationPeriod = data?.[0] || null;
+
+    } catch (error) {
+        console.error(
+            'Gagal memuat periode pendaftaran:',
+            error
+        );
+
+        registrationPeriod = null;
+        registrationPeriodError = error;
+
+    } finally {
+        registrationPeriodLoaded = true;
+        renderRegistrationPeriod();
+    }
+}
+
 // =============================================
 // MODAL & SUBMIT PENGAJUAN
 // =============================================
@@ -1390,6 +1578,34 @@ async function submitRequest(event) {
 
         if (!selectedCourse) {
             toast('Pilih mata kuliah terlebih dahulu.');
+            return;
+        }
+
+        // VALIDASI PERIODE PENDAFTARAN
+        await loadRegistrationPeriod();
+
+        if (registrationPeriodError) {
+            toast(
+                'Jadwal pendaftaran tidak dapat diperiksa. Pengajuan belum dapat dikirim.'
+            );
+            return;
+        }
+
+        const periodStatus = getEffectiveRegistrationStatus(
+            registrationPeriod
+        );
+
+        if (periodStatus !== 'Dibuka') {
+            if (periodStatus === 'Terjadwal') {
+                toast(
+                    `Pendaftaran belum dibuka. Mulai ${formatDate(registrationPeriod.tanggal_buka)}.`
+                );
+            } else {
+                toast(
+                    'Tidak ada periode pendaftaran yang sedang dibuka. Periksa informasi periode pada Dashboard.'
+                );
+            }
+
             return;
         }
 
@@ -2261,6 +2477,7 @@ function renderStatistics() {
 }
 
 function renderDashboard() {
+    renderRegistrationPeriod();
     renderDashboardCourses();
     renderApprovedCourses();
     renderActivity();
