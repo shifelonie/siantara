@@ -15,13 +15,26 @@
     <!-- SIDEBAR -->
     <aside class="sidebar">
 
+
         <div class="brand">
             <div class="brand-mark">S</div>
+
             <div class="brand-copy">
                 <strong>SIANTARA</strong>
                 <small>Sistem Semester Antara</small>
             </div>
+
+            <button
+                    type="button"
+                    id="sidebarToggle"
+                    class="sidebar-toggle"
+                    aria-label="Tutup sidebar"
+                    aria-expanded="true"
+                    title="Tutup sidebar">
+                ‹
+            </button>
         </div>
+
 
 
         <div class="nav-label">MENU STAFF</div>
@@ -80,12 +93,20 @@
                 <span>Jadwal Kelas</span>
             </button>
 
+            <!-- PEMBAYARAN -->
+            <div class="nav-label">KEUANGAN</div>
+
+            <button type="button" data-page="payments">
+                <span class="ico">▤</span>
+                <span>Tagihan & Pembayaran</span>
+            </button>
+
         </nav>
 
         <div class="side-bottom">
 
             <button type="button" id="logoutButton" class="logout-button">
-                Logout
+                <span>Logout</span>
             </button>
 
             <div>
@@ -906,6 +927,132 @@
 
                 </div>
 
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             TAGIHAN & PEMBAYARAN
+        ================================== -->
+        <section class="page" id="payments">
+
+            <div class="page-actions">
+                <button
+                        type="button"
+                        class="btn btn-outline"
+                        data-page="dashboard">
+                    ← Kembali ke Dashboard
+                </button>
+            </div>
+
+            <h1 class="page-title">Tagihan & Pembayaran</h1>
+
+            <p class="sub">
+                Pantau tagihan Semester Antara dan verifikasi pembayaran mahasiswa.
+            </p>
+
+            <div class="stats">
+
+                <div class="stat">
+                    <div class="stat-top">Total Tagihan</div>
+                    <strong id="paymentStatInvoices">0</strong>
+                    <small>Tagihan mahasiswa</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">Menunggu Verifikasi</div>
+                    <strong id="paymentStatPending">0</strong>
+                    <small>Pembayaran perlu diperiksa</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">Lunas</div>
+                    <strong id="paymentStatPaid">0</strong>
+                    <small>Pembayaran berhasil</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">Total Nominal</div>
+                    <strong id="paymentStatAmount">Rp0</strong>
+                    <small>Total tagihan tercatat</small>
+                </div>
+
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Daftar Tagihan Mahasiswa</h3>
+
+                    <button
+                            type="button"
+                            class="btn btn-outline btn-sm"
+                            id="refreshPayments">
+                        Refresh
+                    </button>
+                </div>
+
+                <div class="toolbar">
+                    <input
+                            type="search"
+                            class="search"
+                            id="paymentSearch"
+                            placeholder="Cari NIM atau nama mahasiswa...">
+
+                    <select id="paymentStatusFilter">
+                        <option value="">Semua Status</option>
+                        <option value="Belum Bayar">Belum Bayar</option>
+                        <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                        <option value="Menunggu Pembayaran">Menunggu Pembayaran</option>
+                        <option value="Lunas">Lunas</option>
+                        <option value="Ditolak">Ditolak</option>
+                    </select>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Mahasiswa</th>
+                            <th>Tahun Akademik</th>
+                            <th>Total SKS</th>
+                            <th>Total Tagihan</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="paymentsBody">
+                        <tr>
+                            <td colspan="6" class="empty">
+                                Memuat data tagihan...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="panel" style="margin-top:24px;">
+
+                <div class="panel-head">
+                    <h3>Detail Pembayaran</h3>
+                </div>
+
+                <div id="paymentDetail">
+                    <div class="empty">
+                        Pilih tagihan untuk melihat rincian pembayaran.
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="notice" style="margin-top:20px;">
+                <i class="fa-solid fa-circle-info"></i>
+                Rekening dan Virtual Account yang digunakan saat ini merupakan
+                simulasi, bukan transaksi perbankan sungguhan.
             </div>
 
         </section>

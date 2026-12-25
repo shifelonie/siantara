@@ -58,6 +58,11 @@
                 <span class="ico"><i class="fa-solid fa-user"></i></span>
                 Profil Saya
             </button>
+
+            <button type="button" data-page="payments">
+                <span class="ico"><i class="fa-solid fa-wallet"></i></span>
+                Tagihan & Pembayaran
+            </button>
         </nav>
 
         <div class="side-bottom">
@@ -447,6 +452,96 @@
                         <tbody id="profileGradeBody"></tbody>
                     </table>
                 </div>
+            </div>
+
+        </section>
+
+        <!-- ================= TAGIHAN & PEMBAYARAN ================= -->
+        <section class="page" id="page-payments">
+
+            <div class="page-title">Tagihan & Pembayaran</div>
+            <div class="sub">
+                Lihat tagihan Semester Antara dan lakukan pembayaran.
+            </div>
+
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-top">
+                        <span>Total Tagihan</span>
+                        <div class="stat-icon blue">
+                            <i class="fa-solid fa-file-invoice-dollar"></i>
+                        </div>
+                    </div>
+                    <strong id="paymentTotal">Rp0</strong>
+                    <small>Total biaya Semester Antara</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">
+                        <span>Total SKS</span>
+                        <div class="stat-icon orange">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                    </div>
+                    <strong id="paymentSks">0</strong>
+                    <small>SKS yang ditagihkan</small>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-top">
+                        <span>Status</span>
+                        <div class="stat-icon green">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+                    <strong id="paymentStatus">Belum Ada</strong>
+                    <small>Status pembayaran Anda</small>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <h3>Rincian Tagihan</h3>
+                        <p class="muted">Daftar mata kuliah yang telah disetujui.</p>
+                    </div>
+                </div>
+
+                <div id="paymentInvoice">
+                    <div class="empty">Memuat tagihan...</div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-top:24px;">
+                <div class="panel-head">
+                    <div>
+                        <h3>Metode Pembayaran</h3>
+                        <p class="muted">Pilih metode pembayaran yang tersedia.</p>
+                    </div>
+                </div>
+
+                <div id="paymentMethods">
+                    <div class="empty">Memuat metode pembayaran...</div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-top:24px;">
+                <div class="panel-head">
+                    <div>
+                        <h3>Riwayat Pembayaran</h3>
+                        <p class="muted">Riwayat transaksi simulasi Anda.</p>
+                    </div>
+                </div>
+
+                <div id="paymentHistory">
+                    <div class="empty">Memuat riwayat pembayaran...</div>
+                </div>
+            </div>
+
+            <div class="notice" style="margin-top:20px;">
+                <i class="fa-solid fa-circle-info"></i>
+                Seluruh rekening dan Virtual Account pada tahap ini merupakan
+                SIMULASI, bukan sarana transaksi bank sungguhan.
             </div>
 
         </section>

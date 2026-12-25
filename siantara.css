@@ -2396,3 +2396,126 @@ body:is(
         box-shadow: 0 4px 12px rgba(28, 45, 66, .09);
     }
 }
+
+
+/* =========================================
+   SIDEBAR COLLAPSIBLE - SIANTARA
+========================================= */
+
+.sidebar {
+    width: 260px;
+    flex: 0 0 260px;
+    transition: width 0.25s ease, flex-basis 0.25s ease;
+    overflow-x: hidden;
+}
+
+.app {
+    transition: grid-template-columns 0.25s ease;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.sidebar-toggle {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.12);
+    color: white;
+    font-size: 25px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.sidebar-toggle:hover {
+    background: rgba(255,255,255,0.22);
+}
+
+/* Sidebar dalam keadaan tertutup */
+
+.app.sidebar-collapsed {
+    grid-template-columns: 82px minmax(0, 1fr);
+}
+
+.app.sidebar-collapsed .sidebar {
+    width: 82px;
+    flex-basis: 82px;
+}
+
+.app.sidebar-collapsed .brand {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.app.sidebar-collapsed .brand-copy,
+.app.sidebar-collapsed .nav-label,
+.app.sidebar-collapsed .nav button > span:not(.ico),
+.app.sidebar-collapsed .side-bottom > div,
+.app.sidebar-collapsed .logout-button span {
+    display: none !important;
+}
+
+.app.sidebar-collapsed .sidebar-toggle {
+    width: 32px;
+    height: 32px;
+}
+
+.app.sidebar-collapsed .nav button {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.app.sidebar-collapsed .nav button .ico {
+    margin: 0;
+}
+
+.app.sidebar-collapsed .side-bottom {
+    align-items: center;
+}
+
+.app.sidebar-collapsed .logout-button {
+    width: 44px;
+    min-width: 44px;
+    padding: 10px 0;
+    font-size: 0;
+}
+
+.app.sidebar-collapsed .logout-button::before {
+    content: "↪";
+    font-size: 20px;
+}
+
+/* Transisi area utama */
+
+.main {
+    min-width: 0;
+}
+
+/* Tampilan layar kecil */
+
+@media (max-width: 768px) {
+    .sidebar {
+        width: 82px;
+        flex-basis: 82px;
+    }
+
+    .app:not(.sidebar-collapsed) .sidebar {
+        width: 260px;
+        flex-basis: 260px;
+    }
+}

@@ -36,6 +36,11 @@ let allLecturers = [];
 let allVoting = [];
 let allVotes = [];
 let allSchedules = [];
+// DATA PEMBAYARAN
+let allInvoices = [];
+let allPayments = [];
+let allInvoiceDetails = [];
+let selectedInvoiceId = null;
 
 // =====================================================
 // FUNGSI BANTU
@@ -77,7 +82,8 @@ function statusBadge(status) {
 
     if (
         normalized.includes('setuju') ||
-        normalized.includes('approved')
+        normalized.includes('approved') ||
+        normalized === 'lunas'
     ) {
         className = 'approved';
     } else if (
@@ -271,6 +277,7 @@ async function loadVoting() {
             .select('*')
             .in('status', [
                 'Menunggu Voting',
+                'Voting Berlangsung',
                 'Ready for Approval'
             ])
             .order('tanggal_pengajuan', {
@@ -288,6 +295,551 @@ async function loadVoting() {
     allVoting = requestResult.data || [];
     allVotes = votesResult.data || [];
 }
+
+
+// =====================================================
+// PEMBAYARAN SEMESTER ANTARA
+// =====================================================
+
+async function loadPayments() {
+    const [invoiceResult, paymentResult, detailResult] =
+        await Promise.all([
+
+            supabase
+                .from('tagihan_semester_antara')
+                .select('*')
+                .order('created_at', { ascending: false }),
+
+            supabase
+                .from('pembayaran_semester_antara')
+                .select('*')
+                .order('created_at', { ascending: false }),
+
+            supabase
+                .from('detail_tagihan_semester_antara')
+                .select('*')
+        ]);
+
+    if (invoiceResult.error) throw invoiceResult.error;
+    if (paymentResult.error) throw paymentResult.error;
+    if (detailResult.error) throw detailResult.error;
+
+    allInvoices = invoiceResult.data || [];
+    allPayments = paymentResult.data || [];
+    allInvoiceDetails = detailResult.data || [];
+}
+
+
+// =====================================================
+// FORMAT RUPIAH
+// =====================================================
+
+function formatRupiah(value) {
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0
+    }).format(Number(value || 0));
+}
+
+
+// =====================================================
+// MENGAMBIL PEMBAYARAN TERBARU PER TAGIHAN
+// =====================================================
+
+function getLatestPayment(invoiceId) {
+    return allPayments.find(payment =>
+        String(payment.tagihan_id) === String(invoiceId)
+    ) || null;
+}
+
+
+// =====================================================
+// STATISTIK PEMBAYARAN
+// =====================================================
+
+function renderPaymentStatistics() {
+    const pending = allPayments.filter(payment =>
+        payment.status === 'Menunggu Verifikasi'
+    ).length;
+
+    const paid = allInvoices.filter(invoice =>
+        invoice.status === 'Lunas'
+    ).length;
+
+    const totalAmount = allInvoices.reduce(
+        (sum, invoice) =>
+            sum + Number(invoice.total_tagihan || 0),
+        0
+    );
+
+    setStat('paymentStatInvoices', allInvoices.length);
+    setStat('paymentStatPending', pending);
+    setStat('paymentStatPaid', paid);
+
+    const amountElement = $('paymentStatAmount');
+
+    if (amountElement) {
+        amountElement.textContent = formatRupiah(totalAmount);
+    }
+}
+
+
+// =====================================================
+// RENDER DAFTAR TAGIHAN
+// =====================================================
+
+function renderPayments() {
+    const body = $('paymentsBody');
+
+    if (!body) return;
+
+    renderPaymentStatistics();
+
+    const keyword = normalize(
+        $('paymentSearch')?.value || ''
+    );
+
+    const statusFilter =
+        $('paymentStatusFilter')?.value || '';
+
+    const filtered = allInvoices.filter(invoice => {
+
+        const student = allStudents.find(item =>
+            String(item.nim) === String(invoice.nim)
+        );
+
+        const latestPayment = getLatestPayment(invoice.id);
+
+        const searchText = [
+            invoice.nim,
+            student?.nama,
+            invoice.tahun_akademik,
+            invoice.status,
+            latestPayment?.status
+        ].join(' ');
+
+        const matchesSearch =
+            normalize(searchText).includes(keyword);
+
+        const matchesStatus =
+            !statusFilter ||
+            invoice.status === statusFilter ||
+            latestPayment?.status === statusFilter;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    if (!filtered.length) {
+        showError(
+            body,
+            allInvoices.length
+                ? 'Tidak ditemukan tagihan yang sesuai.'
+                : 'Belum ada tagihan mahasiswa.',
+            6
+        );
+
+        return;
+    }
+
+    body.innerHTML = filtered.map(invoice => {
+
+        const student = allStudents.find(item =>
+            String(item.nim) === String(invoice.nim)
+        );
+
+        const latestPayment = getLatestPayment(invoice.id);
+
+        const paymentStatus =
+            latestPayment?.status || invoice.status;
+
+        return `
+            <tr>
+                <td>
+                    <strong>
+                        ${escapeHTML(student?.nama || 'Nama tidak ditemukan')}
+                    </strong>
+                    <small>${escapeHTML(invoice.nim)}</small>
+                </td>
+
+                <td>
+                    ${escapeHTML(invoice.tahun_akademik)}
+                </td>
+
+                <td>
+                    ${escapeHTML(invoice.total_sks)} SKS
+                </td>
+
+                <td>
+                    <strong>
+                        ${formatRupiah(invoice.total_tagihan)}
+                    </strong>
+                </td>
+
+                <td>
+                    ${statusBadge(paymentStatus)}
+                </td>
+
+                <td>
+                    <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        data-payment-detail="${escapeHTML(invoice.id)}">
+                        Detail
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+
+// =====================================================
+// DETAIL TAGIHAN DAN PEMBAYARAN
+// =====================================================
+
+function renderPaymentDetail(invoiceId) {
+
+    const container = $('paymentDetail');
+
+    if (!container) return;
+
+    const invoice = allInvoices.find(item =>
+        String(item.id) === String(invoiceId)
+    );
+
+    if (!invoice) {
+        showError(container, 'Tagihan tidak ditemukan.');
+        return;
+    }
+
+    selectedInvoiceId = invoice.id;
+
+    const student = allStudents.find(item =>
+        String(item.nim) === String(invoice.nim)
+    );
+
+    const details = allInvoiceDetails.filter(item =>
+        String(item.tagihan_id) === String(invoice.id)
+    );
+
+    const payments = allPayments.filter(item =>
+        String(item.tagihan_id) === String(invoice.id)
+    );
+
+    container.innerHTML = `
+        <div class="panel">
+
+            <h3>Informasi Mahasiswa</h3>
+
+            <p>
+                Nama:
+                <strong>
+                    ${escapeHTML(student?.nama || '-')}
+                </strong>
+            </p>
+
+            <p>NIM: ${escapeHTML(invoice.nim)}</p>
+
+            <p>
+                Tahun Akademik:
+                ${escapeHTML(invoice.tahun_akademik)}
+            </p>
+
+            <p>
+                Periode:
+                ${escapeHTML(invoice.periode)}
+            </p>
+
+            <p>
+                Status Tagihan:
+                ${statusBadge(invoice.status)}
+            </p>
+
+            <hr>
+
+            <h3>Rincian Mata Kuliah</h3>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode MK</th>
+                            <th>Mata Kuliah</th>
+                            <th>SKS</th>
+                            <th>Tarif/SKS</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${
+                            details.length
+                                ? details.map(detail => `
+                                    <tr>
+                                        <td>${escapeHTML(detail.kode_mk)}</td>
+                                        <td>${escapeHTML(detail.nama_mk)}</td>
+                                        <td>${escapeHTML(detail.sks)}</td>
+                                        <td>${formatRupiah(detail.tarif_per_sks)}</td>
+                                        <td>${formatRupiah(detail.subtotal)}</td>
+                                    </tr>
+                                `).join('')
+                                : `
+                                    <tr>
+                                        <td colspan="5" class="empty">
+                                            Tidak ada rincian mata kuliah.
+                                        </td>
+                                    </tr>
+                                `
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 style="margin-top:20px">
+                Total Pembayaran
+            </h3>
+
+            <h2>
+                ${formatRupiah(invoice.total_tagihan)}
+            </h2>
+
+            <hr>
+
+            <h3>Riwayat Pembayaran</h3>
+
+            ${
+                payments.length
+                    ? payments.map(payment => `
+                        <div class="panel">
+
+                            <p>
+                                Metode:
+                                ${escapeHTML(payment.metode)}
+                            </p>
+
+                            <p>
+                                Bank:
+                                ${escapeHTML(payment.bank_code)}
+                            </p>
+
+                            <p>
+                                Nominal:
+                                ${formatRupiah(payment.nominal)}
+                            </p>
+
+                            <p>
+                                Kode Referensi:
+                                ${escapeHTML(payment.kode_referensi)}
+                            </p>
+
+                            <p>
+                                Status:
+                                ${statusBadge(payment.status)}
+                            </p>
+
+                            <p>
+                                Jenis transaksi:
+                                ${
+                                    payment.is_simulation
+                                        ? '<strong>SIMULASI</strong>'
+                                        : '<strong>Perlu diperiksa</strong>'
+                                }
+                            </p>
+
+                            ${
+                                payment.bukti_path
+                                    ? `
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline btn-sm"
+                                            data-open-proof="${escapeHTML(payment.id)}">
+                                            Lihat Bukti Transfer
+                                        </button>
+                                    `
+                                    : '<p class="sub">Tidak ada bukti transfer.</p>'
+                            }
+
+                            ${
+                                payment.catatan_staff
+                                    ? `
+                                        <p>
+                                            Catatan Staff:
+                                            ${escapeHTML(payment.catatan_staff)}
+                                        </p>
+                                    `
+                                    : ''
+                            }
+
+                            ${
+                                payment.status === 'Menunggu Verifikasi'
+                                    ? `
+                                        <div class="course-list">
+
+                                            <button
+                                                type="button"
+                                                class="btn btn-primary btn-sm"
+                                                data-verify-payment="${escapeHTML(payment.id)}"
+                                                data-decision="Lunas">
+                                                Terima Pembayaran
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                class="btn btn-outline btn-sm"
+                                                data-verify-payment="${escapeHTML(payment.id)}"
+                                                data-decision="Ditolak">
+                                                Tolak Pembayaran
+                                            </button>
+
+                                        </div>
+                                    `
+                                    : ''
+                            }
+
+                        </div>
+                    `).join('')
+                    : '<div class="empty">Belum ada transaksi pembayaran.</div>'
+            }
+
+        </div>
+    `;
+}
+
+
+// =====================================================
+// MEMBUKA BUKTI TRANSFER SECARA AMAN
+// =====================================================
+
+async function openPaymentProof(paymentId) {
+
+    const payment = allPayments.find(item =>
+        String(item.id) === String(paymentId)
+    );
+
+    if (!payment?.bukti_path) {
+        showMessage('Bukti transfer tidak ditemukan.');
+        return;
+    }
+
+    try {
+
+        const { data, error } = await supabase
+            .storage
+            .from('bukti-pembayaran-semester-antara')
+            .createSignedUrl(payment.bukti_path, 60);
+
+        if (error) throw error;
+
+        if (!data?.signedUrl) {
+            throw new Error('Link bukti transfer tidak tersedia.');
+        }
+
+        window.open(
+            data.signedUrl,
+            '_blank',
+            'noopener,noreferrer'
+        );
+
+    } catch (error) {
+
+        console.error('Gagal membuka bukti transfer:', error);
+
+        showMessage(
+            error.message || 'Gagal membuka bukti transfer.'
+        );
+    }
+}
+
+
+// =====================================================
+// VERIFIKASI PEMBAYARAN
+// =====================================================
+
+async function verifyPayment(paymentId, decision) {
+
+    if (!['Lunas', 'Ditolak'].includes(decision)) {
+        return;
+    }
+
+    const payment = allPayments.find(item =>
+        String(item.id) === String(paymentId)
+    );
+
+    if (!payment) {
+        showMessage('Data pembayaran tidak ditemukan.');
+        return;
+    }
+
+    if (payment.status !== 'Menunggu Verifikasi') {
+        showMessage('Pembayaran ini sudah tidak menunggu verifikasi.');
+        return;
+    }
+
+    let note = null;
+
+    if (decision === 'Ditolak') {
+        note = prompt(
+            'Masukkan alasan penolakan pembayaran:'
+        );
+
+        if (note === null) return;
+
+        if (!note.trim()) {
+            showMessage('Alasan penolakan wajib diisi.');
+            return;
+        }
+    } else {
+        if (!confirm('Yakin ingin menerima pembayaran ini?')) {
+            return;
+        }
+    }
+
+    try {
+
+        const { data, error } = await supabase
+            .from('pembayaran_semester_antara')
+            .update({
+                status: decision,
+                catatan_staff: note
+            })
+            .eq('id', paymentId)
+            .eq('status', 'Menunggu Verifikasi')
+            .select('id')
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+            throw new Error(
+                'Pembayaran tidak berubah. Periksa kembali status transaksi.'
+            );
+        }
+
+        await loadPayments();
+
+        renderPayments();
+
+        if (selectedInvoiceId) {
+            renderPaymentDetail(selectedInvoiceId);
+        }
+
+        showMessage(
+            decision === 'Lunas'
+                ? 'Pembayaran berhasil diverifikasi.'
+                : 'Pembayaran berhasil ditolak.'
+        );
+
+    } catch (error) {
+
+        console.error('Gagal memverifikasi pembayaran:', error);
+
+        showMessage(
+            error.message || 'Gagal memproses pembayaran.'
+        );
+    }
+}
+
 
 // =====================================================
 // STATISTIK DASHBOARD
@@ -1078,7 +1630,12 @@ function checkScheduleConflict(formData, currentId = '') {
         const overlap =
             start < oldEnd && end > oldStart;
 
-        return sameDay && sameRoom && overlap;
+        const sameLecturer =
+            formData.dosen_id &&
+            schedule.dosen_id &&
+            String(schedule.dosen_id) === String(formData.dosen_id);
+
+        return sameDay && overlap && (sameRoom || sameLecturer);
     });
 }
 
@@ -1257,6 +1814,7 @@ function renderAll() {
     renderApproval();
     renderVoting();
     renderLecturers();
+    renderPayments();
 }
 
 // =====================================================
@@ -1285,10 +1843,12 @@ async function chooseScheduleClass(request) {
             gedung,
             ruangan,
             nama_dosen,
-            tahun_akademik
+            tahun_akademik,
+            semester_akademik
         `)
         .eq('kode_mk', request.kode_mk)
         .eq('tahun_akademik', request.tahun_akademik)
+        .eq('semester_akademik', request.semester_akademik)
         .order('kelas', { ascending: true });
 
     if (error) throw error;
@@ -1583,7 +2143,8 @@ async function loadStaffDashboard() {
         ['Mahasiswa', loadStudents],
         ['Mata Kuliah', loadCourses],
         ['Dosen', loadLecturers],
-        ['Voting', loadVoting]
+        ['Voting', loadVoting],
+        ['Pembayaran', loadPayments]
     ];
 
     const results = await Promise.allSettled(
@@ -1609,6 +2170,11 @@ async function loadStaffDashboard() {
             if (index === 4) {
                 allVoting = [];
                 allVotes = [];
+            }
+            if (index === 5) {
+                allInvoices = [];
+                allPayments = [];
+                allInvoiceDetails = [];
             }
         }
     });
@@ -1643,7 +2209,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         requests: 'Semua Pengajuan',
         voting: 'Voting Kelas',
         approval: 'Persetujuan Pengajuan',
-        schedules: 'Jadwal Kelas'
+        schedules: 'Jadwal Kelas',
+        payments: 'Tagihan & Pembayaran'
     };
 
     // =====================================================
@@ -1794,6 +2361,73 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     );
 
+    // =====================================================
+    // EVENT PEMBAYARAN
+    // =====================================================
+
+    $('paymentSearch')?.addEventListener('input', () => {
+        renderPayments();
+    });
+
+    $('paymentStatusFilter')?.addEventListener('change', () => {
+        renderPayments();
+    });
+
+    $('refreshPayments')?.addEventListener('click', async () => {
+        try {
+            await loadPayments();
+            renderPayments();
+            showMessage('Data pembayaran berhasil diperbarui.');
+        } catch (error) {
+            console.error(error);
+            showMessage('Gagal memuat data pembayaran.');
+        }
+    });
+
+    document.addEventListener('click', async event => {
+
+        const detailButton = event.target.closest(
+            '[data-payment-detail]'
+        );
+
+        if (detailButton) {
+            renderPaymentDetail(
+                detailButton.dataset.paymentDetail
+            );
+            return;
+        }
+
+        const proofButton = event.target.closest(
+            '[data-open-proof]'
+        );
+
+        if (proofButton) {
+            await openPaymentProof(
+                proofButton.dataset.openProof
+            );
+            return;
+        }
+
+        const verifyButton = event.target.closest(
+            '[data-verify-payment]'
+        );
+
+        if (verifyButton) {
+            if (verifyButton.disabled) return;
+
+            verifyButton.disabled = true;
+
+            try {
+                await verifyPayment(
+                    verifyButton.dataset.verifyPayment,
+                    verifyButton.dataset.decision
+                );
+            } finally {
+                verifyButton.disabled = false;
+            }
+        }
+    });
+
     // Ambil semua data dashboard
     await loadStaffDashboard();
 
@@ -1823,3 +2457,46 @@ document.addEventListener('DOMContentLoaded', async () => {
 window.loadStaffRequests = loadRequests;
 window.loadStaffDashboard = loadStaffDashboard;
 
+
+/* =========================================
+   SIDEBAR COLLAPSIBLE
+========================================= */
+
+const sidebarToggle = document.getElementById('sidebarToggle');
+const appContainer = document.querySelector('.app');
+
+if (sidebarToggle && appContainer) {
+    const navigationButtons = document.querySelectorAll(
+        '#navigation button[data-page]'
+    );
+
+    // Tambahkan tooltip pada setiap menu
+    navigationButtons.forEach(button => {
+        const label = button.querySelector('span:not(.ico)');
+
+        if (label) {
+            button.title = label.textContent.trim();
+        }
+    });
+
+    sidebarToggle.addEventListener('click', () => {
+        const isCollapsed = appContainer.classList.toggle(
+            'sidebar-collapsed'
+        );
+
+        sidebarToggle.textContent = isCollapsed ? '›' : '‹';
+        sidebarToggle.setAttribute(
+            'aria-expanded',
+            String(!isCollapsed)
+        );
+
+        sidebarToggle.setAttribute(
+            'aria-label',
+            isCollapsed ? 'Buka sidebar' : 'Tutup sidebar'
+        );
+
+        sidebarToggle.title = isCollapsed
+            ? 'Buka sidebar'
+            : 'Tutup sidebar';
+    });
+}
